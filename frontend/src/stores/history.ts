@@ -16,7 +16,8 @@ export type FeedItem =
   | { kind: "mute_on"; key: string; username: string; at: string }
   | { kind: "mute_off"; key: string; username: string | null; at: string }
   | { kind: "ban_on"; key: string; username: string; by: string | null; at: string; durationMinutes: number | null }
-  | { kind: "ban_off"; key: string; username: string; by: string | null; at: string };
+  | { kind: "ban_off"; key: string; username: string; by: string | null; at: string }
+  | { kind: "badge_earned"; key: string; username: string; badgeName: string; tier: number; icon: string; at: string };
 
 export const useHistoryStore = defineStore("history", () => {
   const items = ref<FeedItem[]>([]);
@@ -131,6 +132,26 @@ export const useHistoryStore = defineStore("history", () => {
     items.value = [item, ...items.value].slice(0, MAX_ITEMS);
   }
 
+  function prependBadge(
+    username: string,
+    badgeName: string,
+    tier: number,
+    icon: string,
+  ): void {
+    items.value = [
+      {
+        kind: "badge_earned" as const,
+        key: `badge-${username}-${badgeName}-${tier}-${Date.now()}`,
+        username,
+        badgeName,
+        tier,
+        icon,
+        at: new Date().toISOString(),
+      },
+      ...items.value,
+    ].slice(0, MAX_ITEMS);
+  }
+
   function prependSoundAdded(username: string, soundName: string): void {
     prependSoundEvent("sound_added", username, soundName);
   }
@@ -153,5 +174,6 @@ export const useHistoryStore = defineStore("history", () => {
     prependMuteOn,
     prependMuteOff,
     prependBan,
+    prependBadge,
   };
 });

@@ -75,6 +75,12 @@
             <em v-else class="play-name" :title="`Ban ${it.username} expired`">Ban {{ clipName(it.username) }} expired</em>
             <span class="play-time has-text-grey is-size-7">{{ relativeTime(it.at) }}</span>
           </template>
+          <template v-else-if="it.kind === 'badge_earned'">
+            <b-icon icon="trophy" size="is-small" class="play-icon has-text-warning" />
+            <strong class="play-user" :title="it.username">{{ clipName(it.username) }}</strong>
+            <em class="play-name" :title="`earned ${badgeText(it)}`">earned {{ badgeText(it) }}</em>
+            <span class="play-time has-text-grey is-size-7">{{ relativeTime(it.at) }}</span>
+          </template>
           <template v-else>
             <b-icon icon="volume-high" pack="fas" size="is-small" class="play-icon" />
             <strong class="play-user" :title="it.username ?? 'auto'">{{ clipName(it.username) }}</strong>
@@ -90,9 +96,14 @@
 
 <script setup lang="ts">
 import { onMounted, onBeforeUnmount, ref } from "vue";
-import { useHistoryStore } from "@/stores/history";
+import { useHistoryStore, type FeedItem } from "@/stores/history";
 import { useSoundsStore } from "@/stores/sounds";
 import { useVotesStore, type VoteTally } from "@/stores/votes";
+import { tierLabel } from "@/stores/badges";
+
+function badgeText(it: Extract<FeedItem, { kind: "badge_earned" }>): string {
+  return it.tier > 0 ? `${it.badgeName} ${tierLabel(it.tier)}` : it.badgeName;
+}
 
 const history = useHistoryStore();
 const sounds = useSoundsStore();

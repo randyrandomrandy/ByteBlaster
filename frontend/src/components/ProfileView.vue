@@ -48,6 +48,50 @@
       </ol>
     </div>
 
+    <!-- Badges -->
+    <div class="box mb-5">
+      <h3 class="title is-6">
+        Badges
+        <span class="has-text-grey is-size-7 ml-2">{{ earnedCount }} earned</span>
+      </h3>
+      <div v-if="catalog.length" class="badge-grid">
+        <div
+          v-for="spec in catalog"
+          :key="spec.key"
+          class="badge-card"
+          :class="{ earned: isEarned(spec.key), locked: !isEarned(spec.key) }"
+        >
+          <template v-if="spec.secret && !isEarned(spec.key)">
+            <b-icon icon="help-circle" size="is-medium" class="badge-icon" />
+            <span class="badge-name">???</span>
+            <span class="badge-desc">Secret — discover it.</span>
+          </template>
+          <template v-else>
+            <b-icon :icon="spec.icon" size="is-medium" class="badge-icon" />
+            <span class="badge-name">
+              {{ spec.name }}
+              <span v-if="earnedTier(spec.key) > 0" class="badge-tier">{{ tierLabel(earnedTier(spec.key)) }}</span>
+            </span>
+            <span class="badge-desc">{{ spec.description }}</span>
+            <span
+              v-if="spec.tiers && nextThreshold(spec) !== null"
+              class="badge-progress is-size-7 has-text-grey"
+            >
+              {{ countFor(spec.key) ?? 0 }} / {{ nextThreshold(spec) }}
+              → {{ tierLabel(earnedTier(spec.key) + 1) }}
+            </span>
+            <span
+              v-else-if="spec.tiers && isEarned(spec.key)"
+              class="badge-progress is-size-7 has-text-success"
+            >
+              Maxed
+            </span>
+          </template>
+        </div>
+      </div>
+      <p v-else class="has-text-grey">Loading badges…</p>
+    </div>
+
     <!-- Skin selector -->
     <div class="box">
       <h3 class="title is-6">Theme</h3>
@@ -96,15 +140,16 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref } from "vue";
 import { storeToRefs } from "pinia";
 import { api } from "@/api";
-import type { MeStatsOut, SoundOut } from "@/api";
+import type { BadgeDefOut, MeStatsOut, SoundOut } from "@/api";
 import { useUserStore } from "@/stores/user";
 import { useThemeStore, type Skin } from "@/stores/theme";
 import { useSkinSfx } from "@/composables/useSkinSfx";
 import { useHotkeysStore, DIGITS } from "@/stores/hotkeys";
 import { useSoundsStore } from "@/stores/sounds";
+import { useBadgesStore, tierLabel } from "@/stores/badges";
 
 const userStore = useUserStore();
 const { me, isAdmin, isSuperadmin } = storeToRefs(userStore);
@@ -112,6 +157,29 @@ const theme = useThemeStore();
 const sfx = useSkinSfx();
 const hotkeys = useHotkeysStore();
 const sounds = useSoundsStore();
+
+const badges = useBadgesStore();
+const { catalog, mine } = storeToRefs(badges);
+
+function progressFor(key: string) {
+  return mine.value?.progress.find((p) => p.key === key);
+}
+function earnedTier(key: string): number {
+  const p = progressFor(key);
+  return p && p.tiers_earned.length ? Math.max(...p.tiers_earned) : 0;
+}
+function isEarned(key: string): boolean {
+  return earnedTier(key) > 0;
+}
+function nextThreshold(spec: BadgeDefOut): number | null {
+  if (!spec.tiers) return null;
+  const t = earnedTier(spec.key);
+  return t < spec.tiers.length ? spec.tiers[t] : null;
+}
+function countFor(key: string): number | null {
+  return progressFor(key)?.count ?? null;
+}
+const earnedCount = computed(() => mine.value?.earned.length ?? 0);
 
 // Per-digit autocomplete query text. Seeded from existing bindings once sounds load.
 const queries = reactive<Record<string, string>>({});
@@ -168,6 +236,8 @@ onMounted(async () => {
   // Need the sound list to populate the hotkey autocompletes.
   if (!sounds.sounds.length) await sounds.refresh();
   seedQueries();
+  await badges.loadCatalog();
+  await badges.refreshMine();
 });
 </script>
 
@@ -219,6 +289,54 @@ onMounted(async () => {
   margin-left: auto;
   font-variant-numeric: tabular-nums;
   opacity: 0.8;
+}
+.badge-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.75rem;
+}
+.badge-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.2rem;
+  padding: 0.85rem 0.6rem;
+  border-radius: 10px;
+  border: 1px solid var(--bulma-border, rgba(0, 0, 0, 0.1));
+  background: var(--bulma-scheme-main-ter, rgba(0, 0, 0, 0.04));
+}
+.badge-card.locked {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+.badge-card.earned {
+  border-color: #ffcf40;
+  box-shadow: 0 0 0 1px #ffcf40 inset;
+}
+.badge-icon {
+  font-size: 1.6rem;
+}
+.badge-name {
+  font-weight: 700;
+}
+.badge-tier {
+  display: inline-block;
+  margin-left: 0.15rem;
+  padding: 0 0.35rem;
+  border-radius: 6px;
+  background: #ffcf40;
+  color: #3a2e00;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.badge-desc {
+  font-size: 0.72rem;
+  opacity: 0.75;
+}
+.badge-progress {
+  margin-top: 0.15rem;
+  font-variant-numeric: tabular-nums;
 }
 .skin-grid {
   display: grid;

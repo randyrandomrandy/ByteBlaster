@@ -15,6 +15,7 @@ import { useWsStore } from "@/stores/ws";
 import { useVotesStore, type VoteVoter } from "@/stores/votes";
 import { useBanStore } from "@/stores/ban";
 import { useUserStore } from "@/stores/user";
+import { useBadgesStore } from "@/stores/badges";
 import { floatVote } from "./useVoteGlyph";
 import { useAudioPlayer } from "./useAudioPlayer";
 import type { PlayOut, SoundOut } from "@/api";
@@ -33,7 +34,8 @@ type WsEvent =
   | { type: "stop_all"; by: string }
   | { type: "rate_limit"; scope: string; retry_in: number }
   | { type: "banned"; user_id: number; username: string; active: boolean; expires_at: string | null; duration_minutes: number | null; by: string | null }
-  | { type: "theme_set"; mode: ThemeMode; skin: Skin; by: string };
+  | { type: "theme_set"; mode: ThemeMode; skin: Skin; by: string }
+  | { type: "badge_earned"; user_id: number; username: string; badge_key: string; badge_name: string; tier: number; icon: string; secret: boolean; at: string };
 
 function wsUrl(): string {
   const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
@@ -55,6 +57,7 @@ export function useWebSocket() {
   const votes = useVotesStore();
   const ban = useBanStore();
   const userStore = useUserStore();
+  const badges = useBadgesStore();
   const audio = useAudioPlayer();
 
   const connected = ref(false);
@@ -132,6 +135,14 @@ export function useWebSocket() {
         // A superadmin changed our theme remotely; apply immediately.
         theme.setMode(ev.mode);
         theme.setSkin(ev.skin);
+        break;
+      case "badge_earned":
+        history.prependBadge(ev.username, ev.badge_name, ev.tier, ev.icon);
+        // Own badge: refresh personal collection + celebrate.
+        if (ev.user_id === userStore.me?.id) {
+          void badges.refreshMine();
+          celebrate();
+        }
         break;
       case "global_mute": {
         const wasActive = globalMute.active;

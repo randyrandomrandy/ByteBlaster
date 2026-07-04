@@ -130,4 +130,6 @@ async def trim_audio(
 
     out = _to_out(full)
     await manager.broadcast(WsSoundAddedEvent(sound=out, by=user.username))
+    from ..services import badges
+    await badges.on_upload(session, user)
     return out

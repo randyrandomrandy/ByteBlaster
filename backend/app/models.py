@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import BigInteger, Boolean, Column, DateTime, ForeignKey, Index, Integer, String, Table, func, text
+from sqlalchemy import BigInteger, Boolean, Column, DateTime, ForeignKey, Index, Integer, String, Table, UniqueConstraint, func, text
 from sqlalchemy.dialects.postgresql import INET
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -55,6 +55,9 @@ class User(Base):
 
     sounds: Mapped[list["Sound"]] = relationship(back_populates="uploader")
     plays: Mapped[list["Play"]] = relationship(back_populates="user")
+    badges: Mapped[list["UserBadge"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
 
 
 class Category(Base):
@@ -127,3 +130,63 @@ class Play(Base):
     user: Mapped[User] = relationship(back_populates="plays")
 
     __table_args__ = (Index("ix_plays_played_at_desc", played_at.desc()),)
+
+
+class UserBadge(Base):
+    """One earned badge (or badge tier) for a user.
+
+    ``tier`` is 0 for one-shot / secret badges and the 1-based tier index for
+    tiered milestone badges. Uniqueness on (user, key, tier) makes awarding
+    idempotent — re-evaluating never inserts a duplicate.
+    """
+
+    __tablename__ = "user_badges"
+    __table_args__ = (
+        UniqueConstraint("user_id", "badge_key", "tier", name="uq_user_badge"),
+        Index("ix_user_badges_user", "user_id"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    badge_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    tier: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    earned_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    user: Mapped[User] = relationship(back_populates="badges")
+
+
+class UserCounter(Base):
+    """Persistent per-user tallies for signals that aren't stored elsewhere.
+
+    Votes are ephemeral/in-memory (see services/votes.py), so tiered vote
+    badges need a durable count. One row per user, upsert-incremented.
+    """
+
+    __tablename__ = "user_counters"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    votes_cast: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    upvotes_received: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+
+
+class BadgeState(Base):
+    """Single-row table holding the badge epoch.
+
+    Milestone counts only consider events at/after ``epoch`` so pre-existing
+    plays/uploads/votes don't retroactively grant badges at launch.
+    """
+
+    __tablename__ = "badge_state"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    epoch: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )

@@ -216,7 +216,64 @@ class PlayOut(BaseModel):
     played_at: datetime
 
 
+class BadgeDefOut(BaseModel):
+    """Catalog entry describing one badge definition."""
+
+    key: str
+    name: str
+    description: str
+    icon: str
+    category: str
+    secret: bool
+    # Milestone thresholds per tier (index 0 = tier 1). None for one-shot badges.
+    tiers: list[int] | None = None
+
+
+class UserBadgeOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    badge_key: str
+    tier: int
+    earned_at: datetime
+
+
+class MemberOut(BaseModel):
+    id: int
+    username: str
+    is_admin: bool
+    is_superadmin: bool
+    is_mutemaster: bool
+    created_at: datetime
+    badges: list[UserBadgeOut]
+
+
+class BadgeProgressOut(BaseModel):
+    """Own progress for a single badge: which tiers are earned + current count."""
+
+    key: str
+    tiers_earned: list[int]
+    # Current counter value for count-based badges; None for pure one-shot/secret.
+    count: int | None = None
+
+
+class MeBadgesOut(BaseModel):
+    earned: list[UserBadgeOut]
+    progress: list[BadgeProgressOut]
+
+
 # WebSocket events (documented; not part of OpenAPI)
+
+class WsBadgeEarnedEvent(BaseModel):
+    type: Literal["badge_earned"] = "badge_earned"
+    user_id: int
+    username: str
+    badge_key: str
+    badge_name: str
+    tier: int  # 0 for one-shot / secret badges
+    icon: str
+    secret: bool = False
+    at: datetime
+
 
 class WsPlayEvent(BaseModel):
     type: Literal["play"] = "play"

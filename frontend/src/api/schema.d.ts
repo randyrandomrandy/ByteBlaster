@@ -573,6 +573,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/badges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Badges */
+        get: operations["list_badges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Members */
+        get: operations["list_members"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/badges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Badges */
+        get: operations["my_badges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -594,6 +645,38 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * BadgeDefOut
+         * @description Catalog entry describing one badge definition.
+         */
+        BadgeDefOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Icon */
+            icon: string;
+            /** Category */
+            category: string;
+            /** Secret */
+            secret: boolean;
+            /** Tiers */
+            tiers?: number[] | null;
+        };
+        /**
+         * BadgeProgressOut
+         * @description Own progress for a single badge: which tiers are earned + current count.
+         */
+        BadgeProgressOut: {
+            /** Key */
+            key: string;
+            /** Tiers Earned */
+            tiers_earned: number[];
+            /** Count */
+            count?: number | null;
+        };
         /** Body_upload_sound */
         Body_upload_sound: {
             /** File */
@@ -741,6 +824,13 @@ export interface components {
             /** Categories */
             categories: components["schemas"]["LocalCategory"][];
         };
+        /** MeBadgesOut */
+        MeBadgesOut: {
+            /** Earned */
+            earned: components["schemas"]["UserBadgeOut"][];
+            /** Progress */
+            progress: components["schemas"]["BadgeProgressOut"][];
+        };
         /** MeOut */
         MeOut: {
             user: components["schemas"]["UserOut"] | null;
@@ -770,6 +860,26 @@ export interface components {
             member_since: string;
             /** Top Sounds */
             top_sounds: components["schemas"]["SoundStatOut"][];
+        };
+        /** MemberOut */
+        MemberOut: {
+            /** Id */
+            id: number;
+            /** Username */
+            username: string;
+            /** Is Admin */
+            is_admin: boolean;
+            /** Is Superadmin */
+            is_superadmin: boolean;
+            /** Is Mutemaster */
+            is_mutemaster: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Badges */
+            badges: components["schemas"]["UserBadgeOut"][];
         };
         /** OverviewStatOut */
         OverviewStatOut: {
@@ -880,6 +990,18 @@ export interface components {
         TagPatchIn: {
             /** Name */
             name: string;
+        };
+        /** UserBadgeOut */
+        UserBadgeOut: {
+            /** Badge Key */
+            badge_key: string;
+            /** Tier */
+            tier: number;
+            /**
+             * Earned At
+             * Format: date-time
+             */
+            earned_at: string;
         };
         /** UserBanIn */
         UserBanIn: {
@@ -2160,6 +2282,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_badges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BadgeDefOut"][];
+                };
+            };
+        };
+    };
+    list_members: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberOut"][];
+                };
+            };
+        };
+    };
+    my_badges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeBadgesOut"];
                 };
             };
         };

@@ -39,6 +39,13 @@
           Stats
         </a>
         <a
+          class="navbar-item has-text-white"
+          :class="{ 'is-active': view === 'members' }"
+          @click="view = 'members'"
+        >
+          Members
+        </a>
+        <a
           v-if="isAdmin"
           class="navbar-item has-text-white"
           :class="{ 'is-active': view === 'admin' }"
@@ -195,6 +202,7 @@
           <ExploreView v-if="view === 'explore'" />
           <EditorView v-if="view === 'editor'" />
           <StatsView v-if="view === 'stats'" />
+          <MembersView v-if="view === 'members'" />
           <ProfileView v-if="view === 'profile'" />
           <AdminPanel v-if="view === 'admin' && isAdmin" />
         </template>
@@ -221,6 +229,7 @@ import StatsView from "./components/StatsView.vue";
 import ExploreView from "./components/ExploreView.vue";
 import EditorView from "./components/EditorView.vue";
 import ProfileView from "./components/ProfileView.vue";
+import MembersView from "./components/MembersView.vue";
 import MatrixRain from "./components/MatrixRain.vue";
 import MoneyRain from "./components/MoneyRain.vue";
 import StampRain from "./components/StampRain.vue";
@@ -289,7 +298,7 @@ function retryConnect(): void {
   void userStore.fetchMe();
 }
 
-const view = ref<"board" | "stats" | "admin" | "explore" | "editor" | "profile">("board");
+const view = ref<"board" | "stats" | "admin" | "explore" | "editor" | "profile" | "members">("board");
 const presenceOpen = ref(false);
 
 const { connected: wsConnected } = useWebSocket();

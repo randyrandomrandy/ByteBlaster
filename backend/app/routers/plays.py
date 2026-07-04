@@ -77,6 +77,11 @@ async def play_sound(
     from ..services import votes
 
     votes.register_play(play.id)
+
+    from ..services import badges
+
+    await badges.on_play(session, user)
+    await badges.on_sound_played_for_owner(session, sound.uploaded_by_user_id, user.id)
     return out
 
 

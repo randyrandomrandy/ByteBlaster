@@ -168,6 +168,8 @@ async def upload_sound(
 
     out = _to_out(full)
     await manager.broadcast(WsSoundAddedEvent(sound=out, by=user.username))
+    from ..services import badges
+    await badges.on_upload(session, user)
     return out
 
 
@@ -242,6 +244,8 @@ async def favorite_sound(
     )
     await session.execute(stmt)
     await session.commit()
+    from ..services import badges
+    await badges.on_favorite(session, user, sound)
     return _to_out(sound, frozenset({sound_id}))
 
 

@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..config import Settings, get_settings
 from ..db import get_session
 from ..deps import ban_is_active, client_ip
-from ..models import User
+from ..models import Play, Sound, User
 from ..schemas import WsRateLimitEvent, WsSetThemeIn, WsThemeSetEvent, WsVoteIn
 from ..services import ratelimit, votes
 from .manager import WsClient, manager
@@ -113,6 +113,16 @@ async def ws_endpoint(
                 )
                 if event is not None:
                     await manager.broadcast(event)
+                    owner_id = (
+                        await session.execute(
+                            select(Sound.uploaded_by_user_id)
+                            .join(Play, Play.sound_id == Sound.id)
+                            .where(Play.id == vote.play_id)
+                        )
+                    ).scalar_one_or_none()
+                    from ..services import badges
+
+                    await badges.on_vote(session, user, owner_id or 0, vote.direction)
     except WebSocketDisconnect:
         pass
     finally:

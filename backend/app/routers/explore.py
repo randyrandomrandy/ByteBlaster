@@ -542,4 +542,6 @@ async def import_local(
         duration_ms=full.duration_ms,
     )
     await manager.broadcast(WsSoundAddedEvent(sound=out, by=user.username))
+    from ..services import badges
+    await badges.on_upload(session, user)
     return out
