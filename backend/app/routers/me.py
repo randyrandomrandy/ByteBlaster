@@ -111,7 +111,9 @@ async def claim_username(
     if not ip:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No client IP.")
 
-    existing = await session.execute(select(User).where(User.username == body.username))
+    existing = await session.execute(
+        select(User).where(func.lower(User.username) == body.username.lower())
+    )
     if existing.scalar_one_or_none() is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="Username already taken."

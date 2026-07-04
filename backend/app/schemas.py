@@ -35,6 +35,16 @@ class MeOut(BaseModel):
 class ClaimIn(BaseModel):
     username: str = Field(min_length=2, max_length=64, pattern=r"^[A-Za-z0-9_\- ]+$")
 
+    @field_validator("username")
+    @classmethod
+    def _normalize_username(cls, v: str) -> str:
+        # Collapse surrounding whitespace so " bob" / "bob " / "bob" can't
+        # coexist as distinct claims. Pattern re-checks after stripping.
+        v = v.strip()
+        if len(v) < 2:
+            raise ValueError("Username too short after trimming.")
+        return v
+
 
 class UserPatchIn(BaseModel):
     is_admin: bool | None = None
