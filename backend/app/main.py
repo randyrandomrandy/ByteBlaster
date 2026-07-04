@@ -8,8 +8,23 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import APIRoute
 
 from .config import get_settings
-from .routers import badges, categories, editor, explore, global_mute, me, plays, sounds, stats, tags, users
+from .routers import (
+    badges,
+    categories,
+    editor,
+    event_sounds,
+    explore,
+    global_mute,
+    me,
+    plays,
+    sounds,
+    stats,
+    tags,
+    users,
+)
+from .db import SessionLocal
 from .services import ban as ban_service
+from .services import event_sounds as event_sounds_service
 from .ws import router as ws_router
 
 
@@ -22,6 +37,9 @@ def _operation_id(route: APIRoute) -> str:
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     # Re-arm auto-unban tasks for bans that outlived a backend restart.
     await ban_service.reschedule_all()
+    # Load configured event→sound mappings into the in-memory cache.
+    async with SessionLocal() as session:
+        await event_sounds_service.load(session)
     yield
 
 
@@ -53,6 +71,7 @@ app.include_router(explore.router, prefix="/api")
 app.include_router(global_mute.router, prefix="/api")
 app.include_router(editor.router, prefix="/api")
 app.include_router(badges.router, prefix="/api")
+app.include_router(event_sounds.router, prefix="/api")
 app.include_router(ws_router.router)
 
 

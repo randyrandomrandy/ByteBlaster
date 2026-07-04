@@ -116,6 +116,14 @@ async def require_admin(
     return user
 
 
+async def require_superadmin(
+    user: Annotated[User, Depends(require_user)],
+) -> User:
+    if not user.is_superadmin:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Superadmin only.")
+    return user
+
+
 async def require_mutemaster(
     user: Annotated[User, Depends(require_user)],
 ) -> User:
@@ -127,6 +135,7 @@ async def require_mutemaster(
 CurrentUser = Annotated[User, Depends(require_user)]
 ActiveUser = Annotated[User, Depends(require_unbanned)]
 AdminUser = Annotated[User, Depends(require_admin)]
+SuperadminUser = Annotated[User, Depends(require_superadmin)]
 MutemasterUser = Annotated[User, Depends(require_mutemaster)]
 OptionalUser = Annotated[User | None, Depends(get_current_user_optional)]
 DbSession = Annotated[AsyncSession, Depends(get_session)]

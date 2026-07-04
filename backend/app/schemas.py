@@ -97,6 +97,17 @@ class SoundOut(BaseModel):
     duration_ms: int | None = None
 
 
+class EventSoundOut(BaseModel):
+    event_type: str
+    sound_id: int | None = None
+    sound_display_name: str | None = None
+
+
+class EventSoundSetIn(BaseModel):
+    # `null` explicitly unsets the event (no sound plays).
+    sound_id: int | None = None
+
+
 class SoundPatchIn(BaseModel):
     # PATCH semantics via Pydantic's `exclude_unset`: omit a field to leave it
     # unchanged; send `category_id: null` to clear the category;
@@ -282,6 +293,15 @@ class WsPlayEvent(BaseModel):
     sound_url: str
     display_name: str
     by: str
+    at: datetime
+
+
+class WsEventSoundEvent(BaseModel):
+    # Configurable per-event sound. Clients just play `sound_url` — no history,
+    # vote popup, or Play row (unlike WsPlayEvent).
+    type: Literal["event_sound"] = "event_sound"
+    event_type: str
+    sound_url: str
     at: datetime
 
 

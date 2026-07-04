@@ -624,6 +624,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/event-sounds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Event Sounds
+         * @description Read the current event→sound mapping. Admin and superadmin may read.
+         */
+        get: operations["list_event_sounds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/event-sounds/{event_type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Event Sound
+         * @description Set or unset (sound_id=null) the sound for an event. Superadmin only.
+         */
+        put: operations["set_event_sound"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -748,6 +788,20 @@ export interface components {
              * @default []
              */
             tags: string[];
+        };
+        /** EventSoundOut */
+        EventSoundOut: {
+            /** Event Type */
+            event_type: string;
+            /** Sound Id */
+            sound_id?: number | null;
+            /** Sound Display Name */
+            sound_display_name?: string | null;
+        };
+        /** EventSoundSetIn */
+        EventSoundSetIn: {
+            /** Sound Id */
+            sound_id?: number | null;
         };
         /** ExploreResult */
         ExploreResult: {
@@ -2342,6 +2396,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeBadgesOut"];
+                };
+            };
+        };
+    };
+    list_event_sounds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventSoundOut"][];
+                };
+            };
+        };
+    };
+    set_event_sound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_type: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventSoundSetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventSoundOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

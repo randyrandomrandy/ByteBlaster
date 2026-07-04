@@ -34,13 +34,27 @@ class ConnectionManager:
     async def connect(self, ws: WebSocket, client: WsClient) -> None:
         await ws.accept()
         async with self._lock:
+            # First socket for this user → they just came online.
+            became_online = not any(
+                c.user_id == client.user_id for c in self._clients.values()
+            )
             self._clients[ws] = client
         await self.broadcast_presence()
+        if became_online:
+            from ..services import event_sounds
+            await event_sounds.emit("user_online")
 
     async def disconnect(self, ws: WebSocket) -> None:
         async with self._lock:
-            self._clients.pop(ws, None)
+            client = self._clients.pop(ws, None)
+            # Last socket for this user closed → they went offline.
+            went_offline = client is not None and not any(
+                c.user_id == client.user_id for c in self._clients.values()
+            )
         await self.broadcast_presence()
+        if went_offline:
+            from ..services import event_sounds
+            await event_sounds.emit("user_offline")
 
     def online_users(self) -> list[WsClient]:
         # Dedupe by user_id; ordering by username makes the UI list stable.

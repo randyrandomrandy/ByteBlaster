@@ -35,7 +35,8 @@ type WsEvent =
   | { type: "rate_limit"; scope: string; retry_in: number }
   | { type: "banned"; user_id: number; username: string; active: boolean; expires_at: string | null; duration_minutes: number | null; by: string | null }
   | { type: "theme_set"; mode: ThemeMode; skin: Skin; by: string }
-  | { type: "badge_earned"; user_id: number; username: string; badge_key: string; badge_name: string; tier: number; icon: string; secret: boolean; at: string };
+  | { type: "badge_earned"; user_id: number; username: string; badge_key: string; badge_name: string; tier: number; icon: string; secret: boolean; at: string }
+  | { type: "event_sound"; event_type: string; sound_url: string; at: string };
 
 function wsUrl(): string {
   const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
@@ -87,6 +88,11 @@ export function useWebSocket() {
         stats.bump(ev.sound_id, ev.display_name, ev.by);
         votes.openPopup(ev.play_id, ev.display_name, ev.by);
         if (party.active) celebrate();
+        break;
+      case "event_sound":
+        // Configurable system-event sound: just play it. No history/vote/stats
+        // (unlike "play"). Local mute/volume is respected by the audio player.
+        audio.play(ev.sound_url);
         break;
       case "vote":
         votes.applyVote(ev);

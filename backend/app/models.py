@@ -100,6 +100,24 @@ class Sound(Base):
     __table_args__ = (Index("ix_sounds_created_at_desc", created_at.desc()),)
 
 
+class EventSound(Base):
+    """Maps a system event (e.g. ``user_kicked``, ``badge_earned``) to a Sound.
+
+    One row per event type. ``sound_id = NULL`` means the event is unset (no
+    sound plays). ``ondelete=SET NULL`` clears the mapping if the sound is
+    deleted. Superadmin-only writes; enforced in the router.
+    """
+
+    __tablename__ = "event_sounds"
+
+    event_type: Mapped[str] = mapped_column(String(40), primary_key=True)
+    sound_id: Mapped[int | None] = mapped_column(
+        ForeignKey("sounds.id", ondelete="SET NULL"), nullable=True
+    )
+
+    sound: Mapped[Sound | None] = relationship()
+
+
 class Tag(Base):
     __tablename__ = "tags"
 

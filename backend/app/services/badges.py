@@ -151,6 +151,9 @@ async def _commit_and_broadcast(
     await session.commit()
     for ev in real:
         await manager.broadcast(ev)
+    # Fire the configured "badge earned" sound once per commit with new badges.
+    from . import event_sounds
+    await event_sounds.emit("badge_earned")
 
 
 # --- Count helpers (epoch-filtered) ---------------------------------------

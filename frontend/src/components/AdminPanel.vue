@@ -14,6 +14,9 @@
       <b-tab-item label="Sounds" value="sounds">
         <SoundsManager />
       </b-tab-item>
+      <b-tab-item label="Events" value="event-sounds">
+        <EventSoundsManager />
+      </b-tab-item>
     </b-tabs>
   </div>
 </template>
@@ -24,6 +27,7 @@ import UsersTable from "./UsersTable.vue";
 import CategoriesManager from "./CategoriesManager.vue";
 import TagsManager from "./TagsManager.vue";
 import SoundsManager from "./SoundsManager.vue";
+import EventSoundsManager from "./EventSoundsManager.vue";
 
 const activeTab = ref("users");
 </script>

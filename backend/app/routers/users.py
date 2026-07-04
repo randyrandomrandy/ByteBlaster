@@ -93,6 +93,8 @@ async def ban_user(
     )
     # Update Live users presence so the ban state shows there immediately.
     await manager.set_banned(user.id, user.is_banned)
+    from ..services import event_sounds
+    await event_sounds.emit("user_kicked" if user.is_banned else "user_unkicked")
     return user
 
 
