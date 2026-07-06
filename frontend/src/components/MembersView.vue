@@ -1,11 +1,12 @@
 <template>
+  <div class="members-layout">
   <div class="members-view">
     <div class="members-header">
       <div>
         <h2 class="title is-4 mb-0">Members</h2>
         <p class="has-text-grey">Everyone on the board and the badges they've earned.</p>
       </div>
-      <button class="button is-warning is-light" @click="catalogOpen = true">
+      <button class="button is-warning is-light" @click="showSpoiler = false; catalogOpen = true">
         <b-icon icon="trophy-outline" size="is-small" class="mr-1" />
         See all available badges
       </button>
@@ -91,11 +92,45 @@
           <div class="catalog-body">
             <span class="catalog-name">{{ secretCount }} secret badge{{ secretCount === 1 ? "" : "s" }}</span>
             <span class="catalog-desc has-text-grey">Hidden — earn them to reveal what they are.</span>
+            <a v-if="!showSpoiler" class="catalog-spoiler-link is-size-7" @click="showSpoiler = true">
+              Give me a spoiler — show names only
+            </a>
+            <ul v-else class="catalog-spoiler-names">
+              <li v-for="b in secretBadges" :key="b.key">{{ b.name }}</li>
+            </ul>
           </div>
         </div>
         </div>
       </div>
     </b-modal>
+  </div>
+
+  <aside class="members-sidebar">
+    <div class="leaders-panel">
+      <h3 class="leaders-title">
+        <b-icon icon="trophy" size="is-small" class="mr-1" />
+        Badge Leaders
+      </h3>
+      <ol v-if="topMembers.length" class="leaders-list">
+        <li
+          v-for="(m, i) in topMembers"
+          :key="m.id"
+          class="leader-row"
+          :class="{ 'is-leader': i === 0, 'is-second': i === 1 }"
+          @click="selected = m"
+        >
+          <span class="leader-rank">{{ i + 1 }}</span>
+          <span class="leader-name">{{ m.username }}</span>
+          <span v-if="i === 0" class="tag is-warning leader-tag">Leader</span>
+          <span v-else-if="i === 1" class="tag is-light leader-tag">Second</span>
+          <span class="leader-count">
+            {{ badgeCount(m) }} <b-icon icon="medal" size="is-small" />
+          </span>
+        </li>
+      </ol>
+      <p v-else class="has-text-grey is-size-7">No members yet.</p>
+    </div>
+  </aside>
   </div>
 </template>
 
@@ -110,8 +145,10 @@ const badges = useBadgesStore();
 const { members, byKey, catalog } = storeToRefs(badges);
 
 const catalogOpen = ref(false);
+const showSpoiler = ref(false);
 const normalBadges = computed(() => catalog.value.filter((b) => !b.secret));
-const secretCount = computed(() => catalog.value.filter((b) => b.secret).length);
+const secretBadges = computed(() => catalog.value.filter((b) => b.secret));
+const secretCount = computed(() => secretBadges.value.length);
 
 const selected = ref<MemberOut | null>(null);
 const modalOpen = computed({
@@ -129,6 +166,18 @@ function badgeCount(m: MemberOut): number {
   // Distinct badge keys (highest tier collapsed).
   return new Set(m.badges.map((b) => b.badge_key)).size;
 }
+
+// Top 5 members by distinct badge count; ties broken by earliest join.
+const topMembers = computed(() =>
+  [...members.value]
+    .filter((m) => badgeCount(m) > 0)
+    .sort(
+      (a, b) =>
+        badgeCount(b) - badgeCount(a) ||
+        +new Date(a.created_at) - +new Date(b.created_at),
+    )
+    .slice(0, 5),
+);
 
 // Highest earned tier per key, resolved against the catalog for icon/name.
 function highestByKey(m: MemberOut): { key: string; tier: number; earned_at: string }[] {
@@ -175,6 +224,93 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.members-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+@media (min-width: 1024px) {
+  .members-layout {
+    grid-template-columns: 1fr 280px;
+  }
+}
+.members-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.leaders-panel {
+  background: var(--bulma-scheme-main-bis, white);
+  border-radius: 8px;
+  padding: 1.25rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  position: sticky;
+  top: 1rem;
+}
+.leaders-title {
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  font-size: 1.05rem;
+  margin-bottom: 0.9rem;
+}
+.leaders-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.leader-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.leader-row:hover {
+  background: var(--bulma-scheme-main-ter, rgba(0, 0, 0, 0.04));
+}
+.leader-row.is-leader {
+  background: rgba(255, 207, 64, 0.18);
+}
+.leader-row.is-second {
+  background: rgba(0, 0, 0, 0.05);
+}
+.leader-rank {
+  flex: 0 0 1.4rem;
+  text-align: center;
+  font-weight: 700;
+  color: var(--bulma-text-weak, #888);
+}
+.leader-row.is-leader .leader-rank {
+  color: #d9a400;
+}
+.leader-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.leader-tag {
+  flex: 0 0 auto;
+  font-size: 0.65rem;
+  height: auto;
+  padding: 0.1rem 0.4rem;
+}
+.leader-count {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  font-variant-numeric: tabular-nums;
+  color: #d9a400;
+  font-weight: 700;
+}
 .members-view {
   background: var(--bulma-scheme-main-bis, white);
   border-radius: 8px;
@@ -225,6 +361,19 @@ onMounted(async () => {
   margin-top: 1rem;
   padding-top: 1rem;
   border-top: 1px dashed var(--bulma-border, rgba(0, 0, 0, 0.15));
+}
+.catalog-spoiler-link {
+  margin-top: 0.35rem;
+  cursor: pointer;
+  align-self: flex-start;
+}
+.catalog-spoiler-names {
+  margin: 0.35rem 0 0;
+  padding-left: 1.1rem;
+  list-style: disc;
+}
+.catalog-spoiler-names li {
+  font-weight: 600;
 }
 .catalog-icon {
   flex: 0 0 auto;

@@ -140,7 +140,7 @@ async def upload_sound(
             )
 
     # Validate + normalize tags before touching storage so a 422 doesn't leak a file.
-    tag_objs = await get_or_create_tags(session, tags)
+    tag_objs, new_tags = await get_or_create_tags(session, tags)
 
     if file is not None:
         stored = await storage.save_upload(file, settings)
@@ -170,6 +170,7 @@ async def upload_sound(
     await manager.broadcast(WsSoundAddedEvent(sound=out, by=user.username))
     from ..services import badges
     await badges.on_upload(session, user)
+    await badges.on_tag_created(session, user, new_tags)
     return out
 
 
@@ -196,8 +197,9 @@ async def patch_sound(
                     detail=f"Unknown category_id {new_cat}.",
                 )
         sound.category_id = new_cat
+    new_tags = 0
     if "tags" in changes and changes["tags"] is not None:
-        sound.tags = await get_or_create_tags(session, changes["tags"])
+        sound.tags, new_tags = await get_or_create_tags(session, changes["tags"])
 
     await session.commit()
     # expire_on_commit=False means attributes aren't auto-refreshed; explicitly
@@ -205,6 +207,9 @@ async def patch_sound(
     await session.refresh(sound, ["uploader", "category", "tags"])
     out = _to_out(sound)
     await manager.broadcast(WsSoundUpdatedEvent(sound=out, by=user.username))
+    from ..services import badges
+    await badges.on_sound_edited(session, user)
+    await badges.on_tag_created(session, user, new_tags)
     return out
 
 
@@ -228,6 +233,8 @@ async def delete_sound(sound_id: int, user: CurrentUser, session: DbSession) -> 
             by=user.username,
         )
     )
+    from ..services import badges
+    await badges.on_sound_deleted(session, user)
 
 
 @router.post("/{sound_id}/favorite", response_model=SoundOut)

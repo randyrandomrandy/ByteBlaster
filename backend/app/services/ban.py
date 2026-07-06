@@ -66,7 +66,7 @@ async def _auto_unban(user_id: int, delay_seconds: float) -> None:
     )
     await manager.set_banned(user_id, False)
     from . import event_sounds
-    await event_sounds.emit("user_unkicked")
+    await event_sounds.emit("user_unbanned")
 
 
 async def reschedule_all() -> None:

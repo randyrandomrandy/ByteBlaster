@@ -272,6 +272,21 @@ class MeBadgesOut(BaseModel):
     progress: list[BadgeProgressOut]
 
 
+class BadgeActionIn(BaseModel):
+    """Client-reported action for badges with no server footprint (skin/mute)."""
+
+    action: Literal["skin_used", "mute_used"]
+    # Required only for ``skin_used``; must be one of the known skins.
+    skin: Literal["default", "cyber", "pink", "government", "money"] | None = None
+
+    @field_validator("skin")
+    @classmethod
+    def _skin_required_for_skin_used(cls, v: str | None, info: Any) -> str | None:
+        if info.data.get("action") == "skin_used" and v is None:
+            raise ValueError("skin is required for action 'skin_used'.")
+        return v
+
+
 # WebSocket events (documented; not part of OpenAPI)
 
 class WsBadgeEarnedEvent(BaseModel):

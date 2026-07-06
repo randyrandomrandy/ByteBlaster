@@ -497,7 +497,7 @@ async def import_local(
                 detail=f"Unknown category_id {body.category_id}.",
             )
 
-    tag_objs = await get_or_create_tags(session, body.tags)
+    tag_objs, new_tags = await get_or_create_tags(session, body.tags)
 
     src = storage.resolve_local_path(body.rel, settings)
     stored = storage.store_local_copy(src, settings)
@@ -544,4 +544,6 @@ async def import_local(
     await manager.broadcast(WsSoundAddedEvent(sound=out, by=user.username))
     from ..services import badges
     await badges.on_upload(session, user)
+    await badges.on_tag_created(session, user, new_tags)
+    await badges.on_source_import(session, user, "local")
     return out

@@ -1,6 +1,6 @@
 """Configurable per-event sounds.
 
-Superadmin maps a system event (user kicked/unkicked, badge earned, user
+Superadmin maps a system event (user banned/unbanned, badge earned, user
 online/offline) to a Sound; the server broadcasts a lightweight ``event_sound``
 WS event so every client plays it. ``sound_id = NULL`` disables the event.
 
@@ -12,6 +12,7 @@ process, one cache (mirrors ``services/global_mute.py``).
 from __future__ import annotations
 
 import logging
+import time
 from datetime import UTC, datetime
 
 from sqlalchemy import select
@@ -24,8 +25,8 @@ log = logging.getLogger(__name__)
 
 # Canonical event keys. Frontend maps these to friendly labels.
 EVENT_TYPES: tuple[str, ...] = (
-    "user_kicked",
-    "user_unkicked",
+    "user_banned",
+    "user_unbanned",
     "badge_earned",
     "user_online",
     "user_offline",
@@ -33,6 +34,12 @@ EVENT_TYPES: tuple[str, ...] = (
 
 # event_type -> sound_id (None = unset). Loaded by load(); kept in sync by set_cache().
 _cache: dict[str, int | None] = {et: None for et in EVENT_TYPES}
+
+# Anti-spam: minimum seconds between two broadcasts of the SAME event.
+# Stops F5-reload storms (offline/online per reconnect) flooding every client.
+EMIT_COOLDOWN_SECONDS = 5.0
+# event_type -> last broadcast time (time.monotonic()). Single-worker, in-process.
+_last_emit: dict[str, float] = {}
 
 
 def _sound_url(sound_id: int) -> str:
@@ -71,6 +78,13 @@ async def emit(event_type: str) -> None:
         sound_id = _cache.get(event_type)
         if sound_id is None:
             return
+        # Per-event cooldown. Check + stamp before any await so concurrent
+        # emits on the event loop can't slip past (no true parallelism here).
+        now = time.monotonic()
+        last = _last_emit.get(event_type)
+        if last is not None and now - last < EMIT_COOLDOWN_SECONDS:
+            return
+        _last_emit[event_type] = now
         from . import global_mute
         if global_mute.state().active:
             return

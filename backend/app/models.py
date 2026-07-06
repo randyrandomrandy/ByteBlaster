@@ -101,7 +101,7 @@ class Sound(Base):
 
 
 class EventSound(Base):
-    """Maps a system event (e.g. ``user_kicked``, ``badge_earned``) to a Sound.
+    """Maps a system event (e.g. ``user_banned``, ``badge_earned``) to a Sound.
 
     One row per event type. ``sound_id = NULL`` means the event is unset (no
     sound plays). ``ondelete=SET NULL`` clears the mapping if the sound is
@@ -193,6 +193,14 @@ class UserCounter(Base):
     upvotes_received: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
     )
+    # New-tag introductions and sound edits: durable tallies for tiered badges.
+    tags_created: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    sounds_edited: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    # Bitmasks of distinct sources imported / skins used (for grouped one-shots).
+    # sources: youtube=1, myinstants=2, local=4 (all=7).
+    # skins: default=1, cyber=2, pink=4, government=8, money=16 (all=31).
+    sources_mask: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    skins_mask: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
 
 
 class BadgeState(Base):

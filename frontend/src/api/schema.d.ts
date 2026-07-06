@@ -590,6 +590,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/badges/action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report Action
+         * @description Record a client-only action (skin/mute) that can grant a badge.
+         *
+         *     Forging is pointless: the underlying state is idempotent (skin bitmask /
+         *     one-shot), so replaying does nothing. Rate limiting just caps spam.
+         */
+        post: operations["report_action"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/members": {
         parameters: {
             query?: never;
@@ -685,6 +708,19 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * BadgeActionIn
+         * @description Client-reported action for badges with no server footprint (skin/mute).
+         */
+        BadgeActionIn: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "skin_used" | "mute_used";
+            /** Skin */
+            skin?: ("default" | "cyber" | "pink" | "government" | "money") | null;
+        };
         /**
          * BadgeDefOut
          * @description Catalog entry describing one badge definition.
@@ -2356,6 +2392,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BadgeDefOut"][];
+                };
+            };
+        };
+    };
+    report_action: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BadgeActionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

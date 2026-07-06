@@ -57,8 +57,8 @@ import { useSoundsStore } from "@/stores/sounds";
 import { useUserStore } from "@/stores/user";
 
 const LABELS: Record<string, string> = {
-  user_kicked: "User kicked",
-  user_unkicked: "User unkicked",
+  user_banned: "User banned",
+  user_unbanned: "User unbanned",
   badge_earned: "Badge earned",
   user_online: "User online",
   user_offline: "User offline",

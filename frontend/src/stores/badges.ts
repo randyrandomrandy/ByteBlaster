@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 
 import { api } from "@/api";
 import type { BadgeDefOut, MeBadgesOut, MemberOut } from "@/api";
+import type { Skin } from "@/stores/theme";
 
 export const ROMAN = ["", "I", "II", "III", "IV", "V", "VI"] as const;
 
@@ -37,6 +38,32 @@ export const useBadgesStore = defineStore("badges", () => {
     if (data) members.value = data;
   }
 
+  // Report client-only actions (theme skin / mute) so their badges can be
+  // awarded server-side. Fire-and-forget; failures (incl. 429) are ignored —
+  // a badge is cosmetic and the report is retried on the next action anyway.
+  const reportedSkins = new Set<string>();
+  let reportedMute = false;
+
+  async function reportSkin(skin: Skin): Promise<void> {
+    if (reportedSkins.has(skin)) return; // dedupe client-side to spare the limiter
+    reportedSkins.add(skin);
+    try {
+      await api.POST("/api/badges/action", { body: { action: "skin_used", skin } });
+    } catch {
+      reportedSkins.delete(skin);
+    }
+  }
+
+  async function reportMute(): Promise<void> {
+    if (reportedMute) return;
+    reportedMute = true;
+    try {
+      await api.POST("/api/badges/action", { body: { action: "mute_used" } });
+    } catch {
+      reportedMute = false;
+    }
+  }
+
   return {
     catalog,
     mine,
@@ -45,5 +72,7 @@ export const useBadgesStore = defineStore("badges", () => {
     loadCatalog,
     refreshMine,
     refreshMembers,
+    reportSkin,
+    reportMute,
   };
 });

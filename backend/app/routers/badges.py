@@ -2,12 +2,19 @@ from __future__ import annotations
 
 from sqlalchemy import select
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException, status
 
-from ..deps import CurrentUser, DbSession
+from ..deps import CurrentUser, DbSession, SettingsDep
 from ..models import User
-from ..schemas import BadgeDefOut, BadgeProgressOut, MeBadgesOut, MemberOut, UserBadgeOut
-from ..services import badges as badges_service
+from ..schemas import (
+    BadgeActionIn,
+    BadgeDefOut,
+    BadgeProgressOut,
+    MeBadgesOut,
+    MemberOut,
+    UserBadgeOut,
+)
+from ..services import badges as badges_service, ratelimit
 
 router = APIRouter(tags=["badges"])
 
@@ -28,6 +35,37 @@ def _def_out(spec) -> BadgeDefOut:
 async def list_badges(_: CurrentUser) -> list[BadgeDefOut]:
     # Full catalog incl. secret defs; the frontend masks secret+unearned as "???".
     return [_def_out(b) for b in badges_service.catalog()]
+
+
+@router.post("/badges/action", status_code=status.HTTP_204_NO_CONTENT)
+async def report_action(
+    body: BadgeActionIn,
+    user: CurrentUser,
+    session: DbSession,
+    settings: SettingsDep,
+) -> None:
+    """Record a client-only action (skin/mute) that can grant a badge.
+
+    Forging is pointless: the underlying state is idempotent (skin bitmask /
+    one-shot), so replaying does nothing. Rate limiting just caps spam.
+    """
+    retry_in = ratelimit.check(
+        "badge_action",
+        user.id,
+        settings.rate_limit_badge_action,
+        settings.rate_limit_badge_action_window_seconds,
+        exempt=user.is_superadmin,
+    )
+    if retry_in is not None:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Slow down — try again in {retry_in}s.",
+        )
+    if body.action == "skin_used":
+        assert body.skin is not None  # enforced by schema validator
+        await badges_service.on_skin_used(session, user, body.skin)
+    else:  # mute_used
+        await badges_service.on_mute_used(session, user)
 
 
 @router.get("/members", response_model=list[MemberOut])

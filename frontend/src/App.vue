@@ -108,7 +108,7 @@
           <a
             class="volume-icon has-text-white"
             :title="audio.muted ? 'Unmute (restore volume)' : 'Mute sounds'"
-            @click="audio.toggle"
+            @click="onMuteToggle"
           >
             <b-icon :icon="audio.volumeIcon" pack="fas" size="is-small" />
           </a>
@@ -260,6 +260,7 @@ import { useSoundsStore } from "./stores/sounds";
 import { useVotesStore } from "./stores/votes";
 import { useBanStore } from "./stores/ban";
 import { useHotkeysStore } from "./stores/hotkeys";
+import { useBadgesStore } from "./stores/badges";
 import { useWebSocket } from "./composables/useWebSocket";
 import { useAudioPlayer } from "./composables/useAudioPlayer";
 
@@ -288,6 +289,14 @@ const soundsStore = useSoundsStore();
 const votes = useVotesStore();
 const ban = useBanStore();
 const hotkeys = useHotkeysStore();
+const badges = useBadgesStore();
+
+// Report client-only actions so their badges (Chameleon, Hushed) can be earned.
+watch(() => theme.skin, (s) => void badges.reportSkin(s), { immediate: true });
+function onMuteToggle(): void {
+  audio.toggle();
+  void badges.reportMute();
+}
 const { me, loaded, needsClaim, isAdmin, isSuperadmin, isMutemaster, serverDown } = storeToRefs(userStore);
 const { banned: isBanned } = storeToRefs(ban);
 
@@ -411,6 +420,7 @@ function onGlobalKey(ev: KeyboardEvent): void {
   ev.preventDefault();
   if (k === "m") {
     audioStop();
+    void badges.reportMute();
   } else {
     audioStop();
     void stopAll();

@@ -36,19 +36,26 @@ def normalize_tag_names(names: list[str]) -> list[str]:
     return out
 
 
-async def get_or_create_tags(session: AsyncSession, names: list[str]) -> list[Tag]:
+async def get_or_create_tags(session: AsyncSession, names: list[str]) -> tuple[list[Tag], int]:
+    """Resolve tag names to rows, creating missing ones.
+
+    Returns ``(tags, new_count)`` where ``new_count`` is how many brand-new tag
+    names were introduced by this call (drives the Tagger badge).
+    """
     cleaned = normalize_tag_names(names)
     if not cleaned:
-        return []
+        return [], 0
     existing = (
         await session.execute(select(Tag).where(Tag.name.in_(cleaned)))
     ).scalars().all()
     by_name = {t.name: t for t in existing}
+    new_count = 0
     for n in cleaned:
         if n not in by_name:
             t = Tag(name=n)
             session.add(t)
             by_name[n] = t
+            new_count += 1
     # Flush so new tags get ids before we attach them via the association.
     await session.flush()
-    return [by_name[n] for n in cleaned]
+    return [by_name[n] for n in cleaned], new_count

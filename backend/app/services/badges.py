@@ -59,6 +59,10 @@ TIERED: tuple[BadgeSpec, ...] = (
               "social", tiers=(1, 25, 100)),
     BadgeSpec("veteran", "Veteran", "Stick around.", "shield-account",
               "tenure", tiers=(1, 7, 30, 365)),  # thresholds in days
+    BadgeSpec("tagger", "Tagger", "Introduce new tags to the board.", "tag-plus",
+              "curation", tiers=(1, 5, 15)),
+    BadgeSpec("editor", "Editor", "Edit sounds — re-trim or tweak details.", "content-cut",
+              "curation", tiers=(1, 10, 50)),
 )
 
 ONESHOT: tuple[BadgeSpec, ...] = (
@@ -66,7 +70,15 @@ ONESHOT: tuple[BadgeSpec, ...] = (
               "stop-circle", "special"),
     BadgeSpec("silencer", "Silencer", "Mute everyone with a global mute.",
               "volume-off", "special"),
+    BadgeSpec("sourcerer", "Sourcerer", "Add sounds from every source: YouTube, "
+              "MyInstants and local.", "source-branch", "sourcing"),
     # Secret — hidden in the catalog until earned.
+    BadgeSpec("reaper", "Reaper", "Delete a sound from the board.", "delete-sweep",
+              "secret", secret=True),
+    BadgeSpec("chameleon", "Chameleon", "Try every theme skin.", "palette",
+              "secret", secret=True),
+    BadgeSpec("hushed", "Hushed", "Silence your own playback with mute.", "volume-mute",
+              "secret", secret=True),
     BadgeSpec("night_owl", "Night Owl", "Play a sound in the dead of night (02:00–05:00).",
               "weather-night", "secret", secret=True),
     BadgeSpec("combo", "Combo", "Fire 10 plays within a single minute.", "fire",
@@ -145,10 +157,14 @@ async def _award_tiers(
 async def _commit_and_broadcast(
     session: AsyncSession, events: list[WsBadgeEarnedEvent | None]
 ) -> None:
+    # Always commit: entry points also persist counter/mask writes that must
+    # survive even when no badge is newly earned this call. Skipping the commit
+    # here would roll those pending writes back at request end (counters would
+    # never accumulate across separate requests).
+    await session.commit()
     real = [e for e in events if e is not None]
     if not real:
         return
-    await session.commit()
     for ev in real:
         await manager.broadcast(ev)
     # Fire the configured "badge earned" sound once per commit with new badges.
@@ -229,16 +245,38 @@ def _veteran_days(user: User) -> int:
     return (datetime.now(tz=UTC) - created).days
 
 
-async def _bump_counter(session: AsyncSession, user_id: int, column: str) -> int:
+async def _bump_counter(session: AsyncSession, user_id: int, column: str, by: int = 1) -> int:
     """Upsert-increment one integer counter column; return the new value."""
     col = getattr(UserCounter, column)
     stmt = (
         pg_insert(UserCounter)
-        .values(user_id=user_id, **{column: 1})
-        .on_conflict_do_update(index_elements=["user_id"], set_={column: col + 1})
+        .values(user_id=user_id, **{column: by})
+        .on_conflict_do_update(index_elements=["user_id"], set_={column: col + by})
         .returning(col)
     )
     return (await session.execute(stmt)).scalar_one()
+
+
+async def _set_mask_bit(session: AsyncSession, user_id: int, column: str, bit: int) -> int:
+    """Upsert-OR a bit into an integer bitmask column; return the new mask.
+
+    Idempotent: re-setting an already-set bit leaves the mask unchanged.
+    """
+    col = getattr(UserCounter, column)
+    stmt = (
+        pg_insert(UserCounter)
+        .values(user_id=user_id, **{column: bit})
+        .on_conflict_do_update(index_elements=["user_id"], set_={column: col.op("|")(bit)})
+        .returning(col)
+    )
+    return (await session.execute(stmt)).scalar_one()
+
+
+# Bit layouts (mirror models.UserCounter docstring).
+SOURCE_BITS: dict[str, int] = {"youtube": 1, "myinstants": 2, "local": 4}
+SOURCES_ALL = 0b111
+SKIN_BITS: dict[str, int] = {"default": 1, "cyber": 2, "pink": 4, "government": 8, "money": 16}
+SKINS_ALL = 0b11111
 
 
 # --- Entry points (call after the caller's own commit) --------------------
@@ -337,6 +375,53 @@ async def award_one_shot(session: AsyncSession, user: User, key: str) -> None:
     await _commit_and_broadcast(session, [ev])
 
 
+async def on_tag_created(session: AsyncSession, user: User, new_count: int) -> None:
+    """``new_count`` = brand-new tag names this user just introduced."""
+    if new_count <= 0:
+        return
+    total = await _bump_counter(session, user.id, "tags_created", by=new_count)
+    events = await _award_tiers(session, user, BY_KEY["tagger"], total)
+    await _commit_and_broadcast(session, list(events))
+
+
+async def on_sound_edited(session: AsyncSession, user: User) -> None:
+    total = await _bump_counter(session, user.id, "sounds_edited")
+    events = await _award_tiers(session, user, BY_KEY["editor"], total)
+    await _commit_and_broadcast(session, list(events))
+
+
+async def on_sound_deleted(session: AsyncSession, user: User) -> None:
+    ev = await _award(session, user, BY_KEY["reaper"], 0)
+    await _commit_and_broadcast(session, [ev])
+
+
+async def on_source_import(session: AsyncSession, user: User, source: str) -> None:
+    bit = SOURCE_BITS.get(source)
+    if bit is None:
+        return
+    mask = await _set_mask_bit(session, user.id, "sources_mask", bit)
+    events: list[WsBadgeEarnedEvent | None] = []
+    if mask & SOURCES_ALL == SOURCES_ALL:
+        events.append(await _award(session, user, BY_KEY["sourcerer"], 0))
+    await _commit_and_broadcast(session, events)
+
+
+async def on_skin_used(session: AsyncSession, user: User, skin: str) -> None:
+    bit = SKIN_BITS.get(skin)
+    if bit is None:
+        return
+    mask = await _set_mask_bit(session, user.id, "skins_mask", bit)
+    events: list[WsBadgeEarnedEvent | None] = []
+    if mask & SKINS_ALL == SKINS_ALL:
+        events.append(await _award(session, user, BY_KEY["chameleon"], 0))
+    await _commit_and_broadcast(session, events)
+
+
+async def on_mute_used(session: AsyncSession, user: User) -> None:
+    ev = await _award(session, user, BY_KEY["hushed"], 0)
+    await _commit_and_broadcast(session, [ev])
+
+
 # --- Read helpers (for routers) -------------------------------------------
 
 async def earned_for_users(
@@ -368,4 +453,6 @@ async def counts_for_user(session: AsyncSession, user: User) -> dict[str, int]:
         "applauded": counter.upvotes_received if counter else 0,
         "judge": counter.votes_cast if counter else 0,
         "veteran": _veteran_days(user),
+        "tagger": counter.tags_created if counter else 0,
+        "editor": counter.sounds_edited if counter else 0,
     }

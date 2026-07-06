@@ -83,7 +83,11 @@ async def trim_audio(
                 detail=f"Unknown category_id {body.category_id}.",
             )
 
-    tag_objs = await get_or_create_tags(session, body.tags)
+    tag_objs, new_tags = await get_or_create_tags(session, body.tags)
+
+    # Track what kind of action this trim is, for badge hooks after commit.
+    is_edit = body.sound_id is not None  # re-trimming an existing board sound
+    import_source: str | None = None     # which Explore source a new sound came from
 
     source: Path | str
     if body.sound_id is not None:
@@ -103,10 +107,13 @@ async def trim_audio(
                     detail="YouTube preview expired; re-fetch it first.",
                 )
             source = preview
+            import_source = "youtube"
         elif local_match is not None:
             source = resolve_local_path(unquote(local_match.group(1)), settings)
+            import_source = "local"
         else:
             source = body.source_url
+            import_source = "myinstants"
 
     stored = await editor_service.trim_to_storage(
         source, body.start_s, body.end_s, settings
@@ -132,4 +139,9 @@ async def trim_audio(
     await manager.broadcast(WsSoundAddedEvent(sound=out, by=user.username))
     from ..services import badges
     await badges.on_upload(session, user)
+    await badges.on_tag_created(session, user, new_tags)
+    if is_edit:
+        await badges.on_sound_edited(session, user)
+    if import_source is not None:
+        await badges.on_source_import(session, user, import_source)
     return out

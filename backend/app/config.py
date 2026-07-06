@@ -31,6 +31,10 @@ class Settings(BaseSettings):
     rate_limit_stopall_window_seconds: int = 5
     rate_limit_votes: int = 3
     rate_limit_votes_window_seconds: int = 5
+    # Client-reported badge actions (skin/mute). Kept tight: forging is pointless
+    # (idempotent), so this just caps spam of the report endpoint.
+    rate_limit_badge_action: int = 10
+    rate_limit_badge_action_window_seconds: int = 10
 
 
 @lru_cache
