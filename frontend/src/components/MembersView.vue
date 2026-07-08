@@ -56,6 +56,9 @@
             <span class="detail-name">
               {{ b.name }}
               <span v-if="b.tier > 0" class="badge-tier">{{ tierLabel(b.tier) }}</span>
+              <span v-if="b.is_first" class="first-badge" title="First to earn this — bonus point">
+                <b-icon icon="medal" size="is-small" /> First
+              </span>
             </span>
             <span class="detail-date has-text-grey is-size-7">{{ formatDate(b.earned_at) }}</span>
           </div>
@@ -84,6 +87,9 @@
                 </span>
               </div>
               <span v-else class="catalog-oneshot has-text-grey is-size-7">One-off — do it once.</span>
+              <span v-if="b.first_earner" class="catalog-first is-size-7">
+                <b-icon icon="medal" size="is-small" /> First earned by {{ b.first_earner }}
+              </span>
             </div>
           </div>
         </div>
@@ -163,8 +169,11 @@ function formatDate(iso: string): string {
 }
 
 function badgeCount(m: MemberOut): number {
-  // Distinct badge keys (highest tier collapsed).
-  return new Set(m.badges.map((b) => b.badge_key)).size;
+  // Tier-weighted: each earned tier is its own row, so reaching uploader L2
+  // (tier 1 + tier 2 rows) counts as 2. One-shot badges (single tier-0 row)
+  // count as 1. Each badge this member earned FIRST is worth a bonus point.
+  const firstBonus = m.badges.filter((b) => b.is_first).length;
+  return m.badges.length + firstBonus;
 }
 
 // Top 5 members by distinct badge count; ties broken by earliest join.
@@ -180,12 +189,19 @@ const topMembers = computed(() =>
 );
 
 // Highest earned tier per key, resolved against the catalog for icon/name.
-function highestByKey(m: MemberOut): { key: string; tier: number; earned_at: string }[] {
-  const best = new Map<string, { key: string; tier: number; earned_at: string }>();
+function highestByKey(
+  m: MemberOut,
+): { key: string; tier: number; earned_at: string; is_first: boolean }[] {
+  const best = new Map<string, { key: string; tier: number; earned_at: string; is_first: boolean }>();
   for (const b of m.badges) {
     const cur = best.get(b.badge_key);
     if (!cur || b.tier > cur.tier) {
-      best.set(b.badge_key, { key: b.badge_key, tier: b.tier, earned_at: b.earned_at });
+      best.set(b.badge_key, {
+        key: b.badge_key,
+        tier: b.tier,
+        earned_at: b.earned_at,
+        is_first: b.is_first,
+      });
     }
   }
   return [...best.values()];
@@ -203,16 +219,33 @@ function topBadges(m: MemberOut): { key: string; icon: string; label: string }[]
     .slice(0, 8);
 }
 
-function detailBadges(m: MemberOut): { key: string; name: string; icon: string; tier: number; earned_at: string }[] {
+function detailBadges(
+  m: MemberOut,
+): { key: string; name: string; icon: string; tier: number; earned_at: string; is_first: boolean }[] {
   return highestByKey(m)
     .map((b) => {
       const def = byKey.value[b.key];
       if (!def) return null;
-      return { key: b.key, name: def.name, icon: def.icon, tier: b.tier, earned_at: b.earned_at };
+      return {
+        key: b.key,
+        name: def.name,
+        icon: def.icon,
+        tier: b.tier,
+        earned_at: b.earned_at,
+        is_first: b.is_first,
+      };
     })
     .filter(
-      (x): x is { key: string; name: string; icon: string; tier: number; earned_at: string } =>
-        x !== null,
+      (
+        x,
+      ): x is {
+        key: string;
+        name: string;
+        icon: string;
+        tier: number;
+        earned_at: string;
+        is_first: boolean;
+      } => x !== null,
     )
     .sort((a, b) => +new Date(b.earned_at) - +new Date(a.earned_at));
 }
@@ -463,5 +496,25 @@ onMounted(async () => {
   background: #ffcf40;
   color: #3a2e00;
   font-size: 0.75rem;
+}
+.first-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+  margin-left: 0.35rem;
+  padding: 0 0.35rem;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #ffd700, #ffb300);
+  color: #4a3500;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.catalog-first {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  margin-top: 0.15rem;
+  color: #c08a00;
+  font-weight: 600;
 }
 </style>

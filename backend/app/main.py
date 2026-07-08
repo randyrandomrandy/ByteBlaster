@@ -23,6 +23,7 @@ from .routers import (
     users,
 )
 from .db import SessionLocal
+from .services import badges as badges_service
 from .services import ban as ban_service
 from .services import event_sounds as event_sounds_service
 from .ws import router as ws_router
@@ -40,6 +41,9 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     # Load configured event→sound mappings into the in-memory cache.
     async with SessionLocal() as session:
         await event_sounds_service.load(session)
+    # Retroactively grant historically-earned count badges (idempotent, silent).
+    async with SessionLocal() as session:
+        await badges_service.backfill_all(session)
     yield
 
 

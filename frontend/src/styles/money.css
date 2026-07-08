@@ -51,12 +51,21 @@ html[data-skin="money"] .box,
 html[data-skin="money"] .card,
 html[data-skin="money"] .panel,
 html[data-skin="money"] .modal-card-body,
-html[data-skin="money"] .editor-view,
-html[data-skin="money"] .board-layout > * {
+html[data-skin="money"] .editor-view {
   background-color: rgba(8, 48, 31, 0.82) !important;
   border: 1px solid #b8902b;
   box-shadow: 0 0 14px rgba(255, 215, 0, 0.2);
   backdrop-filter: blur(1px);
+}
+
+/* Board-layout children: surface styling WITHOUT backdrop-filter.
+   backdrop-filter on a layout container becomes the containing block
+   for position:fixed descendants (e.g. UploadDialog .modal), which
+   would offset modals from the viewport. */
+html[data-skin="money"] .board-layout > * {
+  background-color: rgba(8, 48, 31, 0.82) !important;
+  border: 1px solid #b8902b;
+  box-shadow: 0 0 14px rgba(255, 215, 0, 0.2);
 }
 
 html[data-skin="money"] .button {

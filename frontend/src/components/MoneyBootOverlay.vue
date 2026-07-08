@@ -2,7 +2,9 @@
   <transition name="boot-fade">
     <div v-if="visible" class="boot-overlay" aria-hidden="true">
       <pre class="boot-log">{{ shown }}</pre>
-      <div v-if="granted" class="balance">BANK BALANCE: ${{ balance }}</div>
+      <div v-if="granted" class="balance">
+        BANK BALANCE: ${{ balance.toLocaleString("en-US") }}
+      </div>
     </div>
   </transition>
 </template>
@@ -10,13 +12,14 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import { useThemeStore } from "@/stores/theme";
+import { useMoneyBalance } from "@/composables/useMoneyBalance";
 
 const theme = useThemeStore();
+const { balance, rollBalance } = useMoneyBalance();
 
 const visible = ref(false);
 const shown = ref("");
 const granted = ref(false);
-const balance = ref("");
 
 const LINES = [
   "> connecting to offshore account...",
@@ -37,9 +40,7 @@ function runBoot(): void {
   clearTimers();
   shown.value = "";
   granted.value = false;
-  balance.value = (10_000_000 + Math.floor(Math.random() * 89_999_999)).toLocaleString(
-    "en-US",
-  );
+  rollBalance();
   visible.value = true;
 
   let delay = 0;

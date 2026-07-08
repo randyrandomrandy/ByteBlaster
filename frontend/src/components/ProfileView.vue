@@ -53,6 +53,9 @@
       <h3 class="title is-6">
         Badges
         <span class="has-text-grey is-size-7 ml-2">{{ earnedCount }} earned</span>
+        <span v-if="firstCount" class="first-count is-size-7 ml-2">
+          <b-icon icon="medal" size="is-small" /> {{ firstCount }} first
+        </span>
       </h3>
       <div v-if="catalog.length" class="badge-grid">
         <div
@@ -68,6 +71,9 @@
           </template>
           <template v-else>
             <b-icon :icon="spec.icon" size="is-medium" class="badge-icon" />
+            <span v-if="isFirst(spec.key)" class="first-ribbon" title="You earned this first — bonus point">
+              <b-icon icon="medal" size="is-small" /> First
+            </span>
             <span class="badge-name">
               {{ spec.name }}
               <span v-if="earnedTier(spec.key) > 0" class="badge-tier">{{ tierLabel(earnedTier(spec.key)) }}</span>
@@ -169,7 +175,10 @@ function earnedTier(key: string): number {
   return p && p.tiers_earned.length ? Math.max(...p.tiers_earned) : 0;
 }
 function isEarned(key: string): boolean {
-  return earnedTier(key) > 0;
+  // One-shot/secret badges are earned at tier 0, so presence in tiers_earned —
+  // not a positive tier — is what marks a badge as earned.
+  const p = progressFor(key);
+  return !!p && p.tiers_earned.length > 0;
 }
 function nextThreshold(spec: BadgeDefOut): number | null {
   if (!spec.tiers) return null;
@@ -179,7 +188,14 @@ function nextThreshold(spec: BadgeDefOut): number | null {
 function countFor(key: string): number | null {
   return progressFor(key)?.count ?? null;
 }
+function isFirst(key: string): boolean {
+  // True if you're the earliest earner of any tier of this badge — bonus point.
+  return !!mine.value?.earned.some((b) => b.badge_key === key && b.is_first);
+}
 const earnedCount = computed(() => mine.value?.earned.length ?? 0);
+const firstCount = computed(
+  () => mine.value?.earned.filter((b) => b.is_first).length ?? 0,
+);
 
 // Per-digit autocomplete query text. Seeded from existing bindings once sounds load.
 const queries = reactive<Record<string, string>>({});
@@ -296,6 +312,7 @@ onMounted(async () => {
   gap: 0.75rem;
 }
 .badge-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -305,6 +322,24 @@ onMounted(async () => {
   border-radius: 10px;
   border: 1px solid var(--bulma-border, rgba(0, 0, 0, 0.1));
   background: var(--bulma-scheme-main-ter, rgba(0, 0, 0, 0.04));
+}
+.first-ribbon {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0 0.3rem;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #ffd700, #ffb300);
+  color: #4a3500;
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+.first-count {
+  color: #c08a00;
+  font-weight: 700;
 }
 .badge-card.locked {
   opacity: 0.45;

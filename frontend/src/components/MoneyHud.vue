@@ -8,10 +8,11 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { useMoneyBalance } from "@/composables/useMoneyBalance";
 
-// Random starting fortune (8 digits) that keeps ticking up while the money skin
-// is active. Pure cosmetic theatre — not persisted or sent anywhere.
-const balance = ref(10_000_000 + Math.floor(Math.random() * 89_999_999));
+// Shared starting fortune (set by the boot overlay on skin switch) that keeps
+// ticking up while the money skin is active. Pure cosmetic theatre.
+const { balance } = useMoneyBalance();
 const lastGain = ref(0);
 
 const formatted = computed(() => balance.value.toLocaleString("en-US"));

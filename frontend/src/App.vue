@@ -7,6 +7,7 @@
     <AccessGrantedOverlay />
     <MoneyBootOverlay />
     <GovBootOverlay />
+    <HackStampOverlay />
     <nav class="navbar is-dark">
       <div class="navbar-brand">
         <a
@@ -237,6 +238,8 @@ import MoneyHud from "./components/MoneyHud.vue";
 import AccessGrantedOverlay from "./components/AccessGrantedOverlay.vue";
 import MoneyBootOverlay from "./components/MoneyBootOverlay.vue";
 import GovBootOverlay from "./components/GovBootOverlay.vue";
+import HackStampOverlay from "./components/HackStampOverlay.vue";
+import { triggerHack } from "./composables/useHack";
 import { useHackerTyper } from "./composables/useHackerTyper";
 import { useFloatingTyper } from "./composables/useFloatingTyper";
 import { useEditorStore } from "./stores/editor";
@@ -386,7 +389,8 @@ onBeforeUnmount(() => {
 function onGlobalKey(ev: KeyboardEvent): void {
   const k = ev.key.toLowerCase();
   const isDigit = k.length === 1 && k >= "0" && k <= "9";
-  if (k !== "m" && k !== "k" && k !== "u" && k !== "d" && k !== "f" && !isDigit) return;
+  if (k !== "m" && k !== "k" && k !== "u" && k !== "d" && k !== "f" && k !== "h" && !isDigit)
+    return;
   if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
   // Banned users can still stop their own audio (m) but cannot play/vote/kill-all.
   if (isBanned.value && (k === "k" || k === "u" || k === "d" || isDigit)) {
@@ -408,6 +412,12 @@ function onGlobalKey(ev: KeyboardEvent): void {
     // Arm quick-bind: the next sound-button click opens the bind dialog.
     ev.preventDefault();
     hotkeys.toggleArm();
+    return;
+  }
+  if (k === "h") {
+    // Secret "hack" easter egg: skin-specific effect + Hacker badge.
+    ev.preventDefault();
+    triggerHack();
     return;
   }
   if (k === "u" || k === "d") {

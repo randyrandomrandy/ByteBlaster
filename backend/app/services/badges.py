@@ -23,7 +23,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..models import BadgeState, Play, Sound, User, UserBadge, UserCounter, sound_favorites
+from ..models import Play, Sound, User, UserBadge, UserCounter, sound_favorites
 from ..schemas import WsBadgeEarnedEvent
 from ..ws.manager import manager
 
@@ -79,6 +79,8 @@ ONESHOT: tuple[BadgeSpec, ...] = (
               "secret", secret=True),
     BadgeSpec("hushed", "Hushed", "Silence your own playback with mute.", "volume-mute",
               "secret", secret=True),
+    BadgeSpec("hacker", "Hacker", "Hack the mainframe with the secret key.", "matrix",
+              "secret", secret=True),
     BadgeSpec("night_owl", "Night Owl", "Play a sound in the dead of night (02:00–05:00).",
               "weather-night", "secret", secret=True),
     BadgeSpec("combo", "Combo", "Fire 10 plays within a single minute.", "fire",
@@ -101,17 +103,15 @@ def catalog() -> list[BadgeSpec]:
 
 # --- Epoch ----------------------------------------------------------------
 
-_epoch: datetime | None = None
+# All-time epoch: DB-derived count badges (uploads, plays, favorites, …) are
+# counted retroactively over the full history so they're fair to users who were
+# active before the badge system existed. UserCounter-based badges (votes, tags,
+# edits) can't be retroactive — there's no historical event log for them.
+_ALL_TIME = datetime(1970, 1, 1, tzinfo=UTC)
 
 
 async def _get_epoch(session: AsyncSession) -> datetime:
-    global _epoch
-    if _epoch is None:
-        row = (await session.execute(select(BadgeState.epoch).limit(1))).scalar_one_or_none()
-        # Fallback: if the seed row is somehow missing, treat "now" as epoch so we
-        # never retroactively award from historical rows.
-        _epoch = row or datetime.now(tz=UTC)
-    return _epoch
+    return _ALL_TIME
 
 
 # --- Award primitives -----------------------------------------------------
@@ -422,6 +422,33 @@ async def on_mute_used(session: AsyncSession, user: User) -> None:
     await _commit_and_broadcast(session, [ev])
 
 
+async def on_hack_used(session: AsyncSession, user: User) -> None:
+    ev = await _award(session, user, BY_KEY["hacker"], 0)
+    await _commit_and_broadcast(session, [ev])
+
+
+async def backfill_all(session: AsyncSession) -> None:
+    """Grant every historically-earned DB-derived badge to all users, silently.
+
+    Run at startup so users active before the badge system (or before a threshold
+    change) get what they're owed without waiting for a fresh action. Awards are
+    idempotent (uq_user_badge), and we deliberately do NOT broadcast — a boot
+    shouldn't spam every client with historical badge notifications.
+    """
+    epoch = await _get_epoch(session)
+    users = (await session.execute(select(User))).scalars().all()
+    for u in users:
+        await _award_tiers(session, u, BY_KEY["uploader"], await _count_uploads(session, u.id, epoch))
+        await _award_tiers(session, u, BY_KEY["selector"], await _count_plays_by(session, u.id, epoch))
+        await _award_tiers(session, u, BY_KEY["crowd_pleaser"], await _count_plays_of_others(session, u.id, epoch))
+        await _award_tiers(session, u, BY_KEY["beloved"], await _count_favorites_received(session, u.id, epoch))
+        await _award_tiers(session, u, BY_KEY["curator"], await _count_favorites_given(session, u.id, epoch))
+        await _award_tiers(session, u, BY_KEY["veteran"], _veteran_days(u))
+        if await _has_tastemaker_sound(session, u.id, epoch):
+            await _award(session, u, BY_KEY["tastemaker"], 0)
+    await session.commit()
+
+
 # --- Read helpers (for routers) -------------------------------------------
 
 async def earned_for_users(
@@ -438,6 +465,32 @@ async def earned_for_users(
     for b in rows:
         out.setdefault(b.user_id, []).append(b)
     return out
+
+
+async def first_earners(session: AsyncSession) -> dict[tuple[str, int], int]:
+    """Map ``(badge_key, tier) -> user_id`` of the earliest earner.
+
+    Derived purely from existing ``user_badges`` rows (earned_at, id as tiebreak),
+    so "who was first" is computed retroactively and stays correct without any
+    stored pioneer state. Postgres ``DISTINCT ON`` keeps the first row per group.
+    """
+    rows = (await session.execute(
+        select(UserBadge.badge_key, UserBadge.tier, UserBadge.user_id)
+        .order_by(UserBadge.badge_key, UserBadge.tier, UserBadge.earned_at, UserBadge.id)
+        .distinct(UserBadge.badge_key, UserBadge.tier)
+    )).all()
+    return {(bk, tier): uid for bk, tier, uid in rows}
+
+
+async def first_earner_names(session: AsyncSession) -> dict[str, str]:
+    """Map ``badge_key -> username`` of the first person to unlock it (any tier)."""
+    rows = (await session.execute(
+        select(UserBadge.badge_key, User.username)
+        .join(User, User.id == UserBadge.user_id)
+        .order_by(UserBadge.badge_key, UserBadge.earned_at, UserBadge.id)
+        .distinct(UserBadge.badge_key)
+    )).all()
+    return {bk: username for bk, username in rows}
 
 
 async def counts_for_user(session: AsyncSession, user: User) -> dict[str, int]:

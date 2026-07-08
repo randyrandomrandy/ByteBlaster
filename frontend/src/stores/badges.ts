@@ -43,6 +43,7 @@ export const useBadgesStore = defineStore("badges", () => {
   // a badge is cosmetic and the report is retried on the next action anyway.
   const reportedSkins = new Set<string>();
   let reportedMute = false;
+  let reportedHack = false;
 
   async function reportSkin(skin: Skin): Promise<void> {
     if (reportedSkins.has(skin)) return; // dedupe client-side to spare the limiter
@@ -64,6 +65,16 @@ export const useBadgesStore = defineStore("badges", () => {
     }
   }
 
+  async function reportHack(): Promise<void> {
+    if (reportedHack) return;
+    reportedHack = true;
+    try {
+      await api.POST("/api/badges/action", { body: { action: "hack_used" } });
+    } catch {
+      reportedHack = false;
+    }
+  }
+
   return {
     catalog,
     mine,
@@ -74,5 +85,6 @@ export const useBadgesStore = defineStore("badges", () => {
     refreshMembers,
     reportSkin,
     reportMute,
+    reportHack,
   };
 });

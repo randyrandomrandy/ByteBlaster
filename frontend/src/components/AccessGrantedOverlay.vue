@@ -9,6 +9,7 @@
 
 <script setup lang="ts">
 import { ref, watch } from "vue";
+import { cyberPulse } from "@/composables/useHack";
 import { useThemeStore } from "@/stores/theme";
 
 const theme = useThemeStore();
@@ -58,6 +59,11 @@ watch(
     if (s === "cyber" && prev !== "cyber") runBoot();
   },
 );
+
+// Re-fire the breach animation on the `h` hack shortcut (cyber skin only).
+watch(cyberPulse, () => {
+  if (theme.skin === "cyber") runBoot();
+});
 </script>
 
 <style scoped>

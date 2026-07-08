@@ -717,7 +717,7 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "skin_used" | "mute_used";
+            action: "skin_used" | "mute_used" | "hack_used";
             /** Skin */
             skin?: ("default" | "cyber" | "pink" | "government" | "money") | null;
         };
@@ -740,6 +740,8 @@ export interface components {
             secret: boolean;
             /** Tiers */
             tiers?: number[] | null;
+            /** First Earner */
+            first_earner?: string | null;
         };
         /**
          * BadgeProgressOut
@@ -1092,6 +1094,11 @@ export interface components {
              * Format: date-time
              */
             earned_at: string;
+            /**
+             * Is First
+             * @default false
+             */
+            is_first: boolean;
         };
         /** UserBanIn */
         UserBanIn: {

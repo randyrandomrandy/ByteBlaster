@@ -238,6 +238,8 @@ class BadgeDefOut(BaseModel):
     secret: bool
     # Milestone thresholds per tier (index 0 = tier 1). None for one-shot badges.
     tiers: list[int] | None = None
+    # Username of the first person ever to unlock this badge; None if nobody has.
+    first_earner: str | None = None
 
 
 class UserBadgeOut(BaseModel):
@@ -246,6 +248,9 @@ class UserBadgeOut(BaseModel):
     badge_key: str
     tier: int
     earned_at: datetime
+    # True when this user is the earliest earner of this (badge, tier) — worth a
+    # bonus point on the leaderboard.
+    is_first: bool = False
 
 
 class MemberOut(BaseModel):
@@ -275,7 +280,7 @@ class MeBadgesOut(BaseModel):
 class BadgeActionIn(BaseModel):
     """Client-reported action for badges with no server footprint (skin/mute)."""
 
-    action: Literal["skin_used", "mute_used"]
+    action: Literal["skin_used", "mute_used", "hack_used"]
     # Required only for ``skin_used``; must be one of the known skins.
     skin: Literal["default", "cyber", "pink", "government", "money"] | None = None
 

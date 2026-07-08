@@ -171,6 +171,13 @@ async def upload_sound(
     from ..services import badges
     await badges.on_upload(session, user)
     await badges.on_tag_created(session, user, new_tags)
+    # Tag the Sourcerer source: a picked file is "local"; a pasted MyInstants
+    # mp3 URL is "myinstants". Other remote URLs stay unclassified.
+    from .explore import _is_myinstants_mp3
+    if file is not None:
+        await badges.on_source_import(session, user, "local")
+    elif url is not None and _is_myinstants_mp3(url):
+        await badges.on_source_import(session, user, "myinstants")
     return out
 
 

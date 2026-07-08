@@ -48,8 +48,16 @@ def client_ip(conn: Request | _HasClient, settings: Settings) -> str:
     if _is_trusted(peer, settings):
         forwarded = conn.headers.get("x-forwarded-for")  # type: ignore[union-attr]
         if forwarded:
-            # Take the first (originating) entry; subsequent entries are this proxy chain.
-            return forwarded.split(",")[0].strip()
+            # Walk the chain right-to-left, discarding our own trusted-proxy
+            # hops. The first UNTRUSTED entry is the real client. Everything to
+            # its left is appended by the client and is spoofable, so we must
+            # never take the leftmost entry (that would let a client forge any
+            # source IP by sending `X-Forwarded-For: <victim-ip>`).
+            hops = [h.strip() for h in forwarded.split(",") if h.strip()]
+            for hop in reversed(hops):
+                if not _is_trusted(hop, settings):
+                    return hop
+            # Whole chain is trusted (internal-only) — fall through to peer.
     return peer
 
 
