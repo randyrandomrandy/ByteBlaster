@@ -46,6 +46,20 @@ export const useAdminStore = defineStore("admin", () => {
     return false;
   }
 
+  async function setBanmaster(id: number, value: boolean): Promise<boolean> {
+    const { data, response } = await api.PATCH("/api/users/{user_id}", {
+      params: { path: { user_id: id } },
+      body: { is_banmaster: value },
+    });
+    if (data) {
+      const idx = users.value.findIndex((u) => u.id === id);
+      if (idx >= 0) users.value[idx] = data;
+      return true;
+    }
+    error.value = response.status === 403 ? "Only the superadmin can grant banmaster." : "Failed.";
+    return false;
+  }
+
   async function setBan(
     id: number,
     active: boolean,
@@ -76,5 +90,5 @@ export const useAdminStore = defineStore("admin", () => {
     return false;
   }
 
-  return { users, error, refreshUsers, setAdmin, setMutemaster, setBan, removeUser };
+  return { users, error, refreshUsers, setAdmin, setMutemaster, setBanmaster, setBan, removeUser };
 });

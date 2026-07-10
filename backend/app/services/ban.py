@@ -58,6 +58,9 @@ async def _auto_unban(user_id: int, delay_seconds: float) -> None:
         user.ban_expires_at = None
         await session.commit()
         username = user.username
+        # Comeback Kid: a real (timed) ban was just lifted.
+        from . import badges
+        await badges.award_one_shot(session, user, "comeback_kid")
 
     _tasks.pop(user_id, None)
     # by=None marks an automatic (timed) unban so the feed shows a generic notice.

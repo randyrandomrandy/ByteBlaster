@@ -15,6 +15,7 @@ class UserOut(BaseModel):
     is_admin: bool
     is_superadmin: bool
     is_mutemaster: bool = False
+    is_banmaster: bool = False
     is_banned: bool = False
     ban_expires_at: datetime | None = None
     created_at: datetime
@@ -49,6 +50,7 @@ class ClaimIn(BaseModel):
 class UserPatchIn(BaseModel):
     is_admin: bool | None = None
     is_mutemaster: bool | None = None
+    is_banmaster: bool | None = None
 
 
 class UserBanIn(BaseModel):
@@ -259,6 +261,7 @@ class MemberOut(BaseModel):
     is_admin: bool
     is_superadmin: bool
     is_mutemaster: bool
+    is_banmaster: bool = False
     created_at: datetime
     badges: list[UserBadgeOut]
 
@@ -280,15 +283,32 @@ class MeBadgesOut(BaseModel):
 class BadgeActionIn(BaseModel):
     """Client-reported action for badges with no server footprint (skin/mute)."""
 
-    action: Literal["skin_used", "mute_used", "hack_used"]
+    action: Literal["skin_used", "mute_used", "hack_used", "secret"]
     # Required only for ``skin_used``; must be one of the known skins.
     skin: Literal["default", "cyber", "pink", "government", "money"] | None = None
+    # Required only for ``secret``; whitelist of client-awardable one-shot badges.
+    badge: Literal[
+        "radio_silence",
+        "to_eleven",
+        "deep_thought",
+        "silent_runner",
+        "cheat_code",
+        "superhacker",
+        "party_animal",
+    ] | None = None
 
     @field_validator("skin")
     @classmethod
     def _skin_required_for_skin_used(cls, v: str | None, info: Any) -> str | None:
         if info.data.get("action") == "skin_used" and v is None:
             raise ValueError("skin is required for action 'skin_used'.")
+        return v
+
+    @field_validator("badge")
+    @classmethod
+    def _badge_required_for_secret(cls, v: str | None, info: Any) -> str | None:
+        if info.data.get("action") == "secret" and v is None:
+            raise ValueError("badge is required for action 'secret'.")
         return v
 
 

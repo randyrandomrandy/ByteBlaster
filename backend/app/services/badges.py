@@ -91,6 +91,24 @@ ONESHOT: tuple[BadgeSpec, ...] = (
               "secret", secret=True),
     BadgeSpec("tastemaker", "Tastemaker", "Have one sound played by 5+ different people.",
               "star", "secret", secret=True),
+    # Visible easter-egg badges.
+    BadgeSpec("party_animal", "Party Animal", "Turn on party mode.", "party-popper",
+              "special"),
+    BadgeSpec("comeback_kid", "Comeback Kid", "Get banned — and come back.",
+              "account-reactivate", "special"),
+    # Secret easter-egg badges.
+    BadgeSpec("radio_silence", "Radio Silence", "Turn the volume all the way down.",
+              "volume-off", "secret", secret=True),
+    BadgeSpec("to_eleven", "To Eleven", "Crank the volume to the max.", "volume-high",
+              "secret", secret=True),
+    BadgeSpec("deep_thought", "Deep Thought", "Set the volume to the answer to everything.",
+              "brain", "secret", secret=True),
+    BadgeSpec("silent_runner", "Silent Runner", "Fire 10 plays while muted.", "ninja",
+              "secret", secret=True),
+    BadgeSpec("cheat_code", "Cheat Code", "Enter the ancient sequence.", "gamepad-variant",
+              "secret", secret=True),
+    BadgeSpec("superhacker", "Superhacker", "Be here at exactly the leetest minute.",
+              "laptop", "secret", secret=True),
 )
 
 REGISTRY: tuple[BadgeSpec, ...] = TIERED + ONESHOT

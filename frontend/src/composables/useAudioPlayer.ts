@@ -12,6 +12,7 @@
 
 import { computed, ref } from "vue";
 import { useAudioStore } from "@/stores/audio";
+import { useBadgesStore } from "@/stores/badges";
 
 const POOL_SIZE = 8;
 const QUEUE_MAX = 5;
@@ -98,9 +99,13 @@ if (typeof document !== "undefined") addListeners();
 
 export function useAudioPlayer() {
   const audio = useAudioStore();
+  const badges = useBadgesStore();
 
   function play(url: string): void {
-    if (audio.muted) return;
+    if (audio.muted) {
+      badges.reportMutedPlay(); // Silent Runner easter egg
+      return;
+    }
     if (!unlocked.value) {
       queue.push(url);
       if (queue.length > QUEUE_MAX) queue.shift();

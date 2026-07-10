@@ -1,7 +1,7 @@
 <template>
   <div class="modal is-active">
     <div class="modal-background" @click="emit('close')" />
-    <div class="modal-card" :class="{ 'modal-card--wide': isSuperadmin }">
+    <div class="modal-card" :class="{ 'modal-card--wide': isSuperadmin || isBanmaster }">
       <header class="modal-card-head">
         <p class="modal-card-title">
           Live users
@@ -20,7 +20,7 @@
               <th>Volume</th>
               <th>IP</th>
               <th v-if="isSuperadmin">Theme</th>
-              <th v-if="isSuperadmin">Ban</th>
+              <th v-if="isSuperadmin || isBanmaster">Ban</th>
             </tr>
           </thead>
           <tbody>
@@ -57,7 +57,7 @@
                 </div>
                 <span v-else class="has-text-grey">—</span>
               </td>
-              <td v-if="isSuperadmin">
+              <td v-if="isSuperadmin || isBanmaster">
                 <template v-if="u.id === me?.id || u.is_superadmin">
                   <span class="has-text-grey">—</span>
                 </template>
@@ -106,7 +106,7 @@ const emit = defineEmits<(e: "close") => void>();
 useEscapeClose(() => emit("close"));
 const presence = usePresenceStore();
 const userStore = useUserStore();
-const { me, isSuperadmin } = storeToRefs(userStore);
+const { me, isSuperadmin, isBanmaster } = storeToRefs(userStore);
 const ws = useWsStore();
 const admin = useAdminStore();
 

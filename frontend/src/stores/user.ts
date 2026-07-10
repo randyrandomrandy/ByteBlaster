@@ -18,6 +18,7 @@ export const useUserStore = defineStore("user", () => {
   const isAdmin = computed(() => !!me.value?.is_admin);
   const isSuperadmin = computed(() => !!me.value?.is_superadmin);
   const isMutemaster = computed(() => !!me.value?.is_mutemaster);
+  const isBanmaster = computed(() => !!me.value?.is_banmaster);
 
   async function fetchMe(): Promise<void> {
     try {
@@ -65,6 +66,7 @@ export const useUserStore = defineStore("user", () => {
     isAdmin,
     isSuperadmin,
     isMutemaster,
+    isBanmaster,
     claimError,
     fetchMe,
     claim,

@@ -7,6 +7,16 @@ import type { Skin } from "@/stores/theme";
 
 export const ROMAN = ["", "I", "II", "III", "IV", "V", "VI"] as const;
 
+// Client-awardable easter-egg badges (must match the backend BadgeActionIn whitelist).
+export type SecretBadge =
+  | "radio_silence"
+  | "to_eleven"
+  | "deep_thought"
+  | "silent_runner"
+  | "cheat_code"
+  | "superhacker"
+  | "party_animal";
+
 export function tierLabel(tier: number): string {
   return ROMAN[tier] ?? String(tier);
 }
@@ -75,6 +85,27 @@ export const useBadgesStore = defineStore("badges", () => {
     }
   }
 
+  // Generic reporter for the easter-egg one-shot badges (whitelisted server-side).
+  const reportedSecret = new Set<string>();
+
+  async function reportSecret(badge: SecretBadge): Promise<void> {
+    if (reportedSecret.has(badge)) return;
+    reportedSecret.add(badge);
+    try {
+      await api.POST("/api/badges/action", { body: { action: "secret", badge } });
+    } catch {
+      reportedSecret.delete(badge);
+    }
+  }
+
+  // Silent Runner: fire 10 plays while locally muted, then report once.
+  let mutedPlays = 0;
+  function reportMutedPlay(): void {
+    if (reportedSecret.has("silent_runner")) return;
+    mutedPlays += 1;
+    if (mutedPlays >= 10) reportSecret("silent_runner");
+  }
+
   return {
     catalog,
     mine,
@@ -86,5 +117,7 @@ export const useBadgesStore = defineStore("badges", () => {
     reportSkin,
     reportMute,
     reportHack,
+    reportSecret,
+    reportMutedPlay,
   };
 });

@@ -47,7 +47,7 @@
           Members
         </a>
         <a
-          v-if="isAdmin"
+          v-if="isAdmin || isBanmaster"
           class="navbar-item has-text-white"
           :class="{ 'is-active': view === 'admin' }"
           @click="view = 'admin'"
@@ -205,7 +205,7 @@
           <StatsView v-if="view === 'stats'" />
           <MembersView v-if="view === 'members'" />
           <ProfileView v-if="view === 'profile'" />
-          <AdminPanel v-if="view === 'admin' && isAdmin" />
+          <AdminPanel v-if="view === 'admin' && (isAdmin || isBanmaster)" />
         </template>
       </div>
     </main>
@@ -300,7 +300,7 @@ function onMuteToggle(): void {
   audio.toggle();
   void badges.reportMute();
 }
-const { me, loaded, needsClaim, isAdmin, isSuperadmin, isMutemaster, serverDown } = storeToRefs(userStore);
+const { me, loaded, needsClaim, isAdmin, isSuperadmin, isMutemaster, isBanmaster, serverDown } = storeToRefs(userStore);
 const { banned: isBanned } = storeToRefs(ban);
 
 // Seed ban state on load and whenever the current user record changes.
@@ -335,6 +335,28 @@ watch(
   () => audio.muted,
   (m) => {
     if (m) audioStop();
+  },
+);
+
+// Easter-egg badges: deliberately parking the volume for ≥1s (0 / max / 42).
+// The timer resets on every change, so dragging the slider *through* a target
+// never triggers — you must land on it and hold.
+let volDwellTimer: number | undefined;
+watch(
+  () => audio.volume,
+  (v) => {
+    window.clearTimeout(volDwellTimer);
+    const key =
+      v === 0 ? "radio_silence" : v === 100 ? "to_eleven" : v === 42 ? "deep_thought" : null;
+    if (key) volDwellTimer = window.setTimeout(() => void badges.reportSecret(key), 1000);
+  },
+);
+
+// Party Animal: awarded the moment party mode is switched on.
+watch(
+  () => party.active,
+  (active) => {
+    if (active) void badges.reportSecret("party_animal");
   },
 );
 
@@ -383,10 +405,32 @@ watch(
 
 onBeforeUnmount(() => {
   if (muteTicker !== null) window.clearInterval(muteTicker);
+  if (leetTimer !== undefined) window.clearInterval(leetTimer);
+  window.clearTimeout(volDwellTimer);
   window.removeEventListener("keydown", onGlobalKey);
 });
 
+// Cheat Code: the Konami sequence, tracked independently of the per-key dispatch
+// below (arrow / b / a keys aren't in that handler's allow-list).
+const KONAMI = [
+  "arrowup", "arrowup", "arrowdown", "arrowdown",
+  "arrowleft", "arrowright", "arrowleft", "arrowright", "b", "a",
+];
+let konamiBuf: string[] = [];
+function trackKonami(ev: KeyboardEvent): void {
+  const t = ev.target as HTMLElement | null;
+  if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable))
+    return;
+  konamiBuf.push(ev.key.toLowerCase());
+  if (konamiBuf.length > KONAMI.length) konamiBuf = konamiBuf.slice(-KONAMI.length);
+  if (konamiBuf.length === KONAMI.length && KONAMI.every((key, i) => key === konamiBuf[i])) {
+    konamiBuf = [];
+    void badges.reportSecret("cheat_code");
+  }
+}
+
 function onGlobalKey(ev: KeyboardEvent): void {
+  trackKonami(ev);
   const k = ev.key.toLowerCase();
   const isDigit = k.length === 1 && k >= "0" && k <= "9";
   if (k !== "m" && k !== "k" && k !== "u" && k !== "d" && k !== "f" && k !== "h" && !isDigit)
@@ -456,8 +500,14 @@ watch(
   (a) => document.body.classList.toggle("hotkey-bind-armed", a),
 );
 
+let leetTimer: number | undefined;
 onMounted(() => {
   window.addEventListener("keydown", onGlobalKey);
+  // Superhacker: be here at exactly 13:37 local time.
+  leetTimer = window.setInterval(() => {
+    const d = new Date();
+    if (d.getHours() === 13 && d.getMinutes() === 37) void badges.reportSecret("superhacker");
+  }, 20000);
 });
 
 function onGavelClick(): void {
