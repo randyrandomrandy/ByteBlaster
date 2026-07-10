@@ -3,7 +3,7 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, HttpUrl, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -35,6 +35,12 @@ class Settings(BaseSettings):
     # (idempotent), so this just caps spam of the report endpoint.
     rate_limit_badge_action: int = 10
     rate_limit_badge_action_window_seconds: int = 10
+
+    # Optional OpenAI-compatible DSPy model used by AI-evaluated badges.
+    # Leave the model unset to disable AI badge evaluation.
+    ai_model: str | None = None
+    ai_endpoint: HttpUrl | None = None
+    ai_access_token: SecretStr | None = None
 
 
 @lru_cache
