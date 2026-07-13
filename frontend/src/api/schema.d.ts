@@ -717,9 +717,11 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "skin_used" | "mute_used" | "hack_used";
+            action: "skin_used" | "mute_used" | "hack_used" | "secret";
             /** Skin */
             skin?: ("default" | "cyber" | "pink" | "government" | "money") | null;
+            /** Badge */
+            badge?: ("radio_silence" | "to_eleven" | "deep_thought" | "silent_runner" | "cheat_code" | "superhacker" | "party_animal") | null;
         };
         /**
          * BadgeDefOut
@@ -966,6 +968,11 @@ export interface components {
             /** Is Mutemaster */
             is_mutemaster: boolean;
             /**
+             * Is Banmaster
+             * @default false
+             */
+            is_banmaster: boolean;
+            /**
              * Created At
              * Format: date-time
              */
@@ -1125,6 +1132,11 @@ export interface components {
              */
             is_mutemaster: boolean;
             /**
+             * Is Banmaster
+             * @default false
+             */
+            is_banmaster: boolean;
+            /**
              * Is Banned
              * @default false
              */
@@ -1143,6 +1155,8 @@ export interface components {
             is_admin?: boolean | null;
             /** Is Mutemaster */
             is_mutemaster?: boolean | null;
+            /** Is Banmaster */
+            is_banmaster?: boolean | null;
         };
         /** UserStatOut */
         UserStatOut: {

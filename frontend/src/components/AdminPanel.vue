@@ -5,16 +5,16 @@
       <b-tab-item label="Users" value="users">
         <UsersTable />
       </b-tab-item>
-      <b-tab-item label="Categories" value="categories">
+      <b-tab-item v-if="isAdmin" label="Categories" value="categories">
         <CategoriesManager />
       </b-tab-item>
-      <b-tab-item label="Tags" value="tags">
+      <b-tab-item v-if="isAdmin" label="Tags" value="tags">
         <TagsManager />
       </b-tab-item>
-      <b-tab-item label="Sounds" value="sounds">
+      <b-tab-item v-if="isAdmin" label="Sounds" value="sounds">
         <SoundsManager />
       </b-tab-item>
-      <b-tab-item label="Events" value="event-sounds">
+      <b-tab-item v-if="isAdmin" label="Events" value="event-sounds">
         <EventSoundsManager />
       </b-tab-item>
     </b-tabs>
@@ -23,12 +23,15 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
+import { storeToRefs } from "pinia";
 import UsersTable from "./UsersTable.vue";
 import CategoriesManager from "./CategoriesManager.vue";
 import TagsManager from "./TagsManager.vue";
 import SoundsManager from "./SoundsManager.vue";
 import EventSoundsManager from "./EventSoundsManager.vue";
+import { useUserStore } from "@/stores/user";
 
+const { isAdmin } = storeToRefs(useUserStore());
 const activeTab = ref("users");
 </script>
 

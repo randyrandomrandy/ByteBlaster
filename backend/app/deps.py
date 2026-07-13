@@ -140,11 +140,30 @@ async def require_mutemaster(
     return user
 
 
+async def require_banmaster(
+    user: Annotated[User, Depends(require_user)],
+) -> User:
+    if not (user.is_banmaster or user.is_superadmin):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Banmaster only.")
+    return user
+
+
+async def require_admin_or_banmaster(
+    user: Annotated[User, Depends(require_user)],
+) -> User:
+    # The Users list backs both the admin panel and the banmaster ban UI.
+    if not (user.is_admin or user.is_banmaster or user.is_superadmin):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin or banmaster only.")
+    return user
+
+
 CurrentUser = Annotated[User, Depends(require_user)]
 ActiveUser = Annotated[User, Depends(require_unbanned)]
 AdminUser = Annotated[User, Depends(require_admin)]
 SuperadminUser = Annotated[User, Depends(require_superadmin)]
 MutemasterUser = Annotated[User, Depends(require_mutemaster)]
+BanmasterUser = Annotated[User, Depends(require_banmaster)]
+AdminOrBanmasterUser = Annotated[User, Depends(require_admin_or_banmaster)]
 OptionalUser = Annotated[User | None, Depends(get_current_user_optional)]
 DbSession = Annotated[AsyncSession, Depends(get_session)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]

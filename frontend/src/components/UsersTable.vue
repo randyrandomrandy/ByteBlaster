@@ -21,6 +21,7 @@
             <span v-if="u.is_admin" class="tag is-success">admin</span>
             <span v-else class="tag">user</span>
             <span v-if="u.is_mutemaster" class="tag is-info is-light ml-1">mutemaster</span>
+            <span v-if="u.is_banmaster" class="tag is-danger is-light ml-1">banmaster</span>
             <span v-if="u.is_banned" class="tag is-danger ml-1">banned</span>
           </td>
           <td class="has-text-right">
@@ -29,6 +30,7 @@
             </template>
             <template v-else>
               <b-button
+                v-if="isAdmin"
                 size="is-small"
                 :type="u.is_admin ? 'is-warning' : 'is-success'"
                 class="mr-2"
@@ -47,7 +49,17 @@
                 {{ u.is_mutemaster ? "Demote mutemaster" : "Make mutemaster" }}
               </b-button>
               <b-button
-                v-if="isSuperadmin && u.is_banned"
+                v-if="isSuperadmin"
+                size="is-small"
+                :type="u.is_banmaster ? 'is-warning' : 'is-link'"
+                icon-left="block-helper"
+                class="mr-2"
+                @click="toggleBanmaster(u.id, !u.is_banmaster)"
+              >
+                {{ u.is_banmaster ? "Demote banmaster" : "Make banmaster" }}
+              </b-button>
+              <b-button
+                v-if="(isSuperadmin || isBanmaster) && u.is_banned"
                 size="is-small"
                 type="is-success"
                 icon-left="account-check"
@@ -57,7 +69,7 @@
                 Unban
               </b-button>
               <b-dropdown
-                v-else-if="isSuperadmin"
+                v-else-if="isSuperadmin || isBanmaster"
                 aria-role="list"
                 class="mr-2"
                 @change="(min: number | null) => ban(u.id, min)"
@@ -72,7 +84,7 @@
                 <b-dropdown-item :value="60" aria-role="listitem" class="has-text-left">1 hour</b-dropdown-item>
                 <b-dropdown-item :value="null" aria-role="listitem" class="has-text-left">Indefinite</b-dropdown-item>
               </b-dropdown>
-              <b-button size="is-small" type="is-danger" icon-left="delete" @click="deleting = u">
+              <b-button v-if="isAdmin" size="is-small" type="is-danger" icon-left="delete" @click="deleting = u">
                 Delete
               </b-button>
             </template>
@@ -102,7 +114,7 @@ import type { UserOut } from "@/api";
 
 const admin = useAdminStore();
 const userStore = useUserStore();
-const { isSuperadmin } = storeToRefs(userStore);
+const { isAdmin, isSuperadmin, isBanmaster } = storeToRefs(userStore);
 const deleting = ref<UserOut | null>(null);
 
 onMounted(() => {
@@ -115,6 +127,10 @@ async function toggleAdmin(id: number, isAdmin: boolean): Promise<void> {
 
 async function toggleMutemaster(id: number, value: boolean): Promise<void> {
   await admin.setMutemaster(id, value);
+}
+
+async function toggleBanmaster(id: number, value: boolean): Promise<void> {
+  await admin.setBanmaster(id, value);
 }
 
 async function ban(id: number, durationMinutes: number | null): Promise<void> {

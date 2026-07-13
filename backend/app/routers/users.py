@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
 
-from ..deps import AdminUser, DbSession
+from ..deps import AdminOrBanmasterUser, AdminUser, BanmasterUser, DbSession
 from ..models import User
 from ..schemas import UserBanIn, UserOut, UserPatchIn, WsBannedEvent
 from ..services import ban as ban_service
@@ -15,7 +15,7 @@ router = APIRouter(prefix="/users", tags=["users"])
 
 
 @router.get("", response_model=list[UserOut])
-async def list_users(_: AdminUser, session: DbSession) -> list[User]:
+async def list_users(_: AdminOrBanmasterUser, session: DbSession) -> list[User]:
     result = await session.execute(select(User).order_by(User.id.asc()))
     return list(result.scalars().all())
 
@@ -38,10 +38,17 @@ async def patch_user(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only the superadmin can grant the mutemaster role.",
         )
+    if "is_banmaster" in changes and not caller.is_superadmin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the superadmin can grant the banmaster role.",
+        )
     if "is_admin" in changes and changes["is_admin"] is not None:
         user.is_admin = bool(changes["is_admin"])
     if "is_mutemaster" in changes and changes["is_mutemaster"] is not None:
         user.is_mutemaster = bool(changes["is_mutemaster"])
+    if "is_banmaster" in changes and changes["is_banmaster"] is not None:
+        user.is_banmaster = bool(changes["is_banmaster"])
     await session.commit()
     await session.refresh(user)
     return user
@@ -49,13 +56,8 @@ async def patch_user(
 
 @router.post("/{user_id}/ban", response_model=UserOut)
 async def ban_user(
-    user_id: int, body: UserBanIn, caller: AdminUser, session: DbSession
+    user_id: int, body: UserBanIn, caller: BanmasterUser, session: DbSession
 ) -> User:
-    if not caller.is_superadmin:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only the superadmin can ban users.",
-        )
     user = await session.get(User, user_id)
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
@@ -64,6 +66,7 @@ async def ban_user(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="The superadmin cannot be banned.",
         )
+    was_banned = user.is_banned
     if body.active:
         user.is_banned = True
         user.ban_expires_at = (
@@ -95,6 +98,10 @@ async def ban_user(
     await manager.set_banned(user.id, user.is_banned)
     from ..services import event_sounds
     await event_sounds.emit("user_banned" if user.is_banned else "user_unbanned")
+    # Comeback Kid: awarded when a real ban is lifted (not on a no-op unban).
+    if was_banned and not user.is_banned:
+        from ..services import badges
+        await badges.award_one_shot(session, user, "comeback_kid")
     return user
 
 

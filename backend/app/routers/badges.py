@@ -77,6 +77,9 @@ async def report_action(
         await badges_service.on_skin_used(session, user, body.skin)
     elif body.action == "hack_used":
         await badges_service.on_hack_used(session, user)
+    elif body.action == "secret":
+        assert body.badge is not None  # enforced by schema validator
+        await badges_service.award_one_shot(session, user, body.badge)
     else:  # mute_used
         await badges_service.on_mute_used(session, user)
 
@@ -93,6 +96,7 @@ async def list_members(_: CurrentUser, session: DbSession) -> list[MemberOut]:
             is_admin=u.is_admin,
             is_superadmin=u.is_superadmin,
             is_mutemaster=u.is_mutemaster,
+            is_banmaster=u.is_banmaster,
             created_at=u.created_at,
             badges=[_badge_out(b, firsts) for b in earned.get(u.id, [])],
         )
