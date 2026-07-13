@@ -26,6 +26,7 @@ from .db import SessionLocal
 from .services import badges as badges_service
 from .services import ban as ban_service
 from .services import event_sounds as event_sounds_service
+from .services import scheduled_badges
 from .ws import router as ws_router
 
 
@@ -44,7 +45,11 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     # Retroactively grant historically-earned count badges (idempotent, silent).
     async with SessionLocal() as session:
         await badges_service.backfill_all(session)
-    yield
+    scheduled_badges.start()
+    try:
+        yield
+    finally:
+        await scheduled_badges.stop()
 
 
 settings = get_settings()

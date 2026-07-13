@@ -17,6 +17,7 @@ dependencies = [
     "lxml>=5.0",
     "mutagen>=1.47",
     "yt-dlp>=2025.1.15",
+    "dspy>=3.0,<4",
 ]
 
 [project.optional-dependencies]

@@ -71,6 +71,9 @@ npm run dev                  # http://localhost:5173 (proxy /api and /ws → :80
 | `MAX_UPLOAD_BYTES`   | `10485760` (10 MB)                               | Max file size                                        |
 | `CORS_ORIGINS`       | `["http://localhost:5173"]`                      | Vite dev-server origin (JSON-encoded list)           |
 | `TRUSTED_PROXIES`    | `[]`                                             | CIDRs whose `X-Forwarded-For` we trust (JSON list)   |
+| `AI_MODEL`           | unset                                            | DSPy model name (for example `openai/my-model`)      |
+| `AI_ENDPOINT`        | unset                                            | HTTPS OpenAI-compatible API base URL                 |
+| `AI_ACCESS_TOKEN`    | unset                                            | Access token for the configured AI endpoint          |
 
 **Important**: when the backend sits behind a reverse proxy (nginx, traefik),
 `TRUSTED_PROXIES` must contain the proxy's subnet — otherwise every user shows
@@ -80,6 +83,9 @@ up as the same proxy IP and they share a single account. The default
 
 List-type env vars (`CORS_ORIGINS`, `TRUSTED_PROXIES`) are parsed as JSON,
 not CSV. Example: `'["172.16.0.0/12","10.0.0.0/8"]'`.
+
+Setting all three `AI_*` values enables AI-evaluated badges. The endpoint must
+expose an OpenAI-compatible chat-completions API over HTTPS.
 
 ## WebSocket protocol (`/ws`)
 
