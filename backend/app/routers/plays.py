@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
 from ..config import Settings, get_settings
@@ -62,12 +62,16 @@ async def play_sound(
     session.add(play)
     await session.commit()
     await session.refresh(play, attribute_names=["sound", "user"])
+    play_count = (
+        await session.execute(select(func.count(Play.id)).where(Play.sound_id == sound_id))
+    ).scalar_one()
 
     out = _to_out(play)
     await manager.broadcast(
         WsPlayEvent(
             play_id=play.id,
             sound_id=sound.id,
+            play_count=play_count,
             sound_url=f"/api/sounds/{sound.id}/file",
             display_name=sound.display_name,
             by=user.username,
