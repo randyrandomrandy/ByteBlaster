@@ -36,9 +36,9 @@ services:
       BYTEBLASTER_STORAGE_DIR: /data/sounds
       BYTEBLASTER_LOCAL_SOUNDS_DIR: /sounds
       BYTEBLASTER_MAX_UPLOAD_BYTES: "26214400"
-      BYTEBLASTER_AI_MODEL: ${BYTEBLASTER_AI_MODEL}
-      BYTEBLASTER_AI_ENDPOINT: ${BYTEBLASTER_AI_ENDPOINT}
-      BYTEBLASTER_AI_ACCESS_TOKEN: ${BYTEBLASTER_AI_ACCESS_TOKEN}
+      BYTEBLASTER_AI_MODEL: ${BYTEBLASTER_AI_MODEL:-}
+      BYTEBLASTER_AI_ENDPOINT: ${BYTEBLASTER_AI_ENDPOINT:-}
+      BYTEBLASTER_AI_ACCESS_TOKEN: ${BYTEBLASTER_AI_ACCESS_TOKEN:-}
       # Trust the bundled nginx (frontend container) and standard Docker private
       # ranges to forward X-Forwarded-For. Adjust if running behind an extra
       # reverse proxy that lives in a different subnet.
