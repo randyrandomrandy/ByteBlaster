@@ -5,7 +5,7 @@ export type ThemeMode = "light" | "dark";
 // Skins layer ON TOP of light/dark. "default" keeps the light/dark toggle and
 // the untouched Bulma look; "cyber"/"pink" are full standalone looks scoped to
 // [data-skin="..."] (see styles/cyber.css, styles/pink.css).
-export type Skin = "default" | "cyber" | "pink" | "government" | "money";
+export type Skin = "default" | "cyber" | "pink" | "government" | "money" | "blazecore";
 
 const STORAGE_KEY = "byteblaster:theme";
 const SKIN_KEY = "byteblaster:skin";
@@ -24,6 +24,7 @@ function detectInitialSkin(): Skin {
     stored === "pink" ||
     stored === "government" ||
     stored === "money" ||
+    stored === "blazecore" ||
     stored === "default"
   )
     return stored;

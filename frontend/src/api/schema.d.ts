@@ -719,7 +719,7 @@ export interface components {
              */
             action: "skin_used" | "mute_used" | "hack_used" | "secret";
             /** Skin */
-            skin?: ("default" | "cyber" | "pink" | "government" | "money") | null;
+            skin?: ("default" | "cyber" | "pink" | "government" | "money" | "blazecore") | null;
             /** Badge */
             badge?: ("radio_silence" | "to_eleven" | "deep_thought" | "silent_runner" | "cheat_code" | "superhacker" | "party_animal") | null;
         };

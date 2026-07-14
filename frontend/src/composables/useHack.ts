@@ -10,6 +10,7 @@ import { useThemeStore } from "@/stores/theme";
 // CLASSIFIED overlays, which `watch` these module-level refs.
 export const cyberPulse = ref(0);
 export const govPulse = ref(0);
+export const blazePulse = ref(0);
 
 // The secret `h` = hack shortcut. Fires a skin-specific effect and reports the
 // (one-shot) Hacker badge. All effects are cosmetic and client-local.
@@ -46,6 +47,20 @@ export function triggerHack(): void {
     case "government":
       govPulse.value += 1;
       sfx.stamp();
+      break;
+    case "blazecore":
+      blazePulse.value += 1;
+      celebrate({
+        colors: ["#4cff00", "#ffef00", "#ff4d00", "#ffffff"],
+        shapes: [
+          confetti.shapeFromText({ text: "😎", scalar: 2 }),
+          confetti.shapeFromText({ text: "🔥", scalar: 2 }),
+          confetti.shapeFromText({ text: "🌿", scalar: 2 }),
+        ],
+        scalar: 1.8,
+        particleCount: 80,
+        spread: 110,
+      });
       break;
     default:
       celebrate();

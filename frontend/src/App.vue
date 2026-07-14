@@ -3,6 +3,7 @@
     <MatrixRain v-if="theme.skin === 'cyber'" />
     <MoneyRain v-if="theme.skin === 'money'" />
     <StampRain v-if="theme.skin === 'government'" />
+    <BlazeStorm v-if="theme.skin === 'blazecore'" />
     <MoneyHud v-if="theme.skin === 'money'" />
     <AccessGrantedOverlay />
     <MoneyBootOverlay />
@@ -234,6 +235,7 @@ import MembersView from "./components/MembersView.vue";
 import MatrixRain from "./components/MatrixRain.vue";
 import MoneyRain from "./components/MoneyRain.vue";
 import StampRain from "./components/StampRain.vue";
+import BlazeStorm from "./components/BlazeStorm.vue";
 import MoneyHud from "./components/MoneyHud.vue";
 import AccessGrantedOverlay from "./components/AccessGrantedOverlay.vue";
 import MoneyBootOverlay from "./components/MoneyBootOverlay.vue";
@@ -286,6 +288,22 @@ useFloatingTyper(
   "government",
   ["[REDACTED]", "APPROVED", "DENIED", "§", "¶", "Form 27B/6", "VOID"],
   "gov-glyph",
+);
+useFloatingTyper(
+  "blazecore",
+  [
+    "420",
+    "69",
+    "BLAZE IT",
+    "BOOOOM HEADSHOT",
+    "😎",
+    "📢",
+    "🌿",
+    "🔥",
+    "+100",
+    "NO SCOPE",
+  ],
+  "blaze-glyph",
 );
 const audio = useAudioStore();
 const soundsStore = useSoundsStore();

@@ -285,7 +285,7 @@ class BadgeActionIn(BaseModel):
 
     action: Literal["skin_used", "mute_used", "hack_used", "secret"]
     # Required only for ``skin_used``; must be one of the known skins.
-    skin: Literal["default", "cyber", "pink", "government", "money"] | None = None
+    skin: Literal["default", "cyber", "pink", "government", "money", "blazecore"] | None = None
     # Required only for ``secret``; whitelist of client-awardable one-shot badges.
     badge: Literal[
         "radio_silence",
@@ -478,7 +478,7 @@ class WsBannedEvent(BaseModel):
 # Theme override pushed by a superadmin to a single target user. mode = Bulma
 # light/dark; skin = standalone look layered on top (see frontend theme store).
 ThemeMode = Literal["light", "dark"]
-ThemeSkin = Literal["default", "cyber", "pink", "government", "money"]
+ThemeSkin = Literal["default", "cyber", "pink", "government", "money", "blazecore"]
 
 
 class WsSetThemeIn(BaseModel):

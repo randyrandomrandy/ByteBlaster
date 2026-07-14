@@ -302,8 +302,15 @@ async def _set_mask_bit(session: AsyncSession, user_id: int, column: str, bit: i
 # Bit layouts (mirror models.UserCounter docstring).
 SOURCE_BITS: dict[str, int] = {"youtube": 1, "myinstants": 2, "local": 4}
 SOURCES_ALL = 0b111
-SKIN_BITS: dict[str, int] = {"default": 1, "cyber": 2, "pink": 4, "government": 8, "money": 16}
-SKINS_ALL = 0b11111
+SKIN_BITS: dict[str, int] = {
+    "default": 1,
+    "cyber": 2,
+    "pink": 4,
+    "government": 8,
+    "money": 16,
+    "blazecore": 32,
+}
+SKINS_ALL = 0b111111
 
 
 # --- Entry points (call after the caller's own commit) --------------------

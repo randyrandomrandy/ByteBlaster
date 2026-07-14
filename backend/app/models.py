@@ -199,7 +199,8 @@ class UserCounter(Base):
     sounds_edited: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     # Bitmasks of distinct sources imported / skins used (for grouped one-shots).
     # sources: youtube=1, myinstants=2, local=4 (all=7).
-    # skins: default=1, cyber=2, pink=4, government=8, money=16 (all=31).
+    # skins: default=1, cyber=2, pink=4, government=8, money=16,
+    # blazecore=32 (all=63).
     sources_mask: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     skins_mask: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
 

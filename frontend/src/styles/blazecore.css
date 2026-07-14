@@ -1,0 +1,161 @@
+/* BlazeCore — an affectionate tribute to peak montage culture: toxic green,
+   hazard orange, meme typography, lens flare, scanlines and maximum contrast. */
+
+html[data-skin="blazecore"] {
+  --bulma-scheme-main: #11140e;
+  --bulma-scheme-main-bis: #181d13;
+  --bulma-scheme-main-ter: #252c1e;
+  --bulma-body-background-color: #10130d;
+  --bulma-background: #181d13;
+  --bulma-text: #f4f8ed;
+  --bulma-text-strong: #ffef00;
+  --bulma-text-weak: #b9d8a5;
+  --bulma-text-light: #b9d8a5;
+  --bulma-link: #4cff00;
+  --bulma-link-text: #4cff00;
+  --bulma-primary: #4cff00;
+  --bulma-primary-h: 102deg;
+  --bulma-info: #ff4d00;
+  --bulma-border: #4cff00;
+  --bulma-border-weak: #657b56;
+  color: var(--bulma-text);
+  background: #10130d;
+  cursor: crosshair;
+}
+
+html[data-skin="blazecore"] .title,
+html[data-skin="blazecore"] .sound-group__title,
+html[data-skin="blazecore"] .navbar-item,
+html[data-skin="blazecore"] .button {
+  font-family: Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
+  letter-spacing: 0.055em;
+}
+html[data-skin="blazecore"] .title,
+html[data-skin="blazecore"] strong,
+html[data-skin="blazecore"] .has-text-white {
+  color: #ffef00 !important;
+  text-shadow: 2px 2px 0 #000, 0 0 10px rgba(76, 255, 0, 0.65);
+}
+
+html[data-skin="blazecore"] .navbar.is-dark {
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.92), rgba(32, 53, 20, 0.92)),
+    repeating-linear-gradient(135deg, #ffef00 0 12px, #111 12px 24px) !important;
+  border-bottom: 4px solid #4cff00;
+  box-shadow: 0 4px 0 #ff4d00, 0 8px 18px rgba(76, 255, 0, 0.45);
+}
+html[data-skin="blazecore"] .brand-link .title::after {
+  content: " 420";
+  color: #4cff00;
+  font-size: 0.72em;
+}
+
+html[data-skin="blazecore"] .box,
+html[data-skin="blazecore"] .card,
+html[data-skin="blazecore"] .panel,
+html[data-skin="blazecore"] .modal-card-body,
+html[data-skin="blazecore"] .editor-view {
+  background-color: rgba(17, 20, 14, 0.9) !important;
+  border: 2px solid #4cff00;
+  box-shadow: 5px 5px 0 #ff4d00, 0 0 18px rgba(76, 255, 0, 0.2);
+}
+html[data-skin="blazecore"] .board-layout > * {
+  background-color: rgba(17, 20, 14, 0.9) !important;
+  border: 2px solid #4cff00;
+  box-shadow: 5px 5px 0 #ff4d00, 0 0 18px rgba(76, 255, 0, 0.2);
+}
+
+html[data-skin="blazecore"] .button {
+  color: #fff;
+  background: linear-gradient(145deg, #30392a, #151912);
+  border: 2px solid #4cff00;
+  border-radius: 2px;
+  text-shadow: 2px 2px 0 #000;
+  transform: skew(-2deg);
+}
+html[data-skin="blazecore"] .button:hover,
+html[data-skin="blazecore"] .button:focus {
+  color: #111;
+  background: #ffef00;
+  border-color: #ff4d00;
+  box-shadow: 4px 4px 0 #4cff00;
+  text-shadow: none;
+}
+html[data-skin="blazecore"] .button.is-primary {
+  color: #0b1605;
+  background: linear-gradient(135deg, #4cff00 0 72%, #ffef00 72%);
+  border-color: #ffef00;
+  text-shadow: none;
+}
+html[data-skin="blazecore"] .sound-button > .button::before {
+  content: "▶";
+  margin-right: 0.45rem;
+  color: #ff4d00;
+}
+
+html[data-skin="blazecore"] input,
+html[data-skin="blazecore"] .input,
+html[data-skin="blazecore"] .textarea,
+html[data-skin="blazecore"] select {
+  color: #fff !important;
+  background-color: rgba(8, 10, 6, 0.94) !important;
+  border: 2px solid #ff4d00 !important;
+  border-radius: 2px !important;
+}
+html[data-skin="blazecore"] input:focus,
+html[data-skin="blazecore"] .input:focus,
+html[data-skin="blazecore"] .textarea:focus,
+html[data-skin="blazecore"] select:focus {
+  border-color: #4cff00 !important;
+  box-shadow: 0 0 12px rgba(76, 255, 0, 0.6) !important;
+}
+
+html[data-skin="blazecore"] .tag {
+  color: #111;
+  background: #ffef00;
+  border-radius: 2px;
+  font-weight: 800;
+}
+html[data-skin="blazecore"] .sound-group__title {
+  color: #ffef00 !important;
+  border-bottom: 3px solid #ff4d00;
+  text-shadow: 2px 2px 0 #000;
+}
+
+/* CRT scanlines and a restrained lens flare over the whole viewport. */
+html[data-skin="blazecore"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 78% 16%, rgba(255, 255, 255, 0.22), transparent 2%, rgba(76, 255, 0, 0.1) 6%, transparent 14%),
+    repeating-linear-gradient(to bottom, transparent 0 3px, rgba(0, 0, 0, 0.12) 4px);
+}
+
+.blaze-glyph {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  color: #ffef00;
+  font: 900 1.25rem Impact, sans-serif;
+  letter-spacing: 0.05em;
+  text-shadow: 2px 2px 0 #000, -1px -1px 0 #ff4d00;
+  animation: blaze-glyph-pop 1.1s ease-out forwards;
+}
+@keyframes blaze-glyph-pop {
+  0% { opacity: 0; transform: scale(2.8) rotate(-10deg); }
+  18% { opacity: 1; transform: scale(1) rotate(4deg); }
+  100% { opacity: 0; transform: scale(1.5) translateY(-45px) rotate(-4deg); }
+}
+
+html[data-skin="blazecore"] a,
+html[data-skin="blazecore"] button,
+html[data-skin="blazecore"] .navbar-item {
+  cursor: crosshair;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blaze-glyph { animation: none; }
+}

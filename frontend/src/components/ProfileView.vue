@@ -231,13 +231,14 @@ const skins: { value: Skin; label: string; desc: string }[] = [
   { value: "pink", label: "Pink", desc: "Bubblegum dream" },
   { value: "money", label: "Money", desc: "Cash mode — make it rain" },
   { value: "government", label: "Government", desc: "Bureaucracy / classified" },
+  { value: "blazecore", label: "BlazeCore", desc: "Maximum montage energy" },
 ];
 
 function pick(s: Skin): void {
   theme.setSkin(s);
   if (s === "money") sfx.cashRegister();
   else if (s === "government") sfx.stamp();
-  else sfx.glitch();
+  else if (s !== "blazecore") sfx.glitch();
 }
 
 function formatDate(iso: string): string {
@@ -413,6 +414,14 @@ onMounted(async () => {
   background: linear-gradient(135deg, #d8c9a3, #1a1a1a);
   color: #f0e8d2;
   font-family: "Georgia", serif;
+}
+.skin-card.blazecore {
+  background:
+    radial-gradient(circle at 80% 20%, #ffef00 0 9%, transparent 10%),
+    linear-gradient(135deg, #121212 0 38%, #4cff00 39% 67%, #ff4d00 68%);
+  color: #fff;
+  font-family: Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
+  text-shadow: 2px 2px 0 #000;
 }
 .hotkey-rows {
   display: grid;

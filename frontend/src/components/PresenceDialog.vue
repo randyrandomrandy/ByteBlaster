@@ -123,6 +123,7 @@ const themePresets: ThemePreset[] = [
   { label: "Pink", mode: "light", skin: "pink" },
   { label: "Money", mode: "light", skin: "money" },
   { label: "Government", mode: "light", skin: "government" },
+  { label: "BlazeCore", mode: "dark", skin: "blazecore" },
 ];
 
 function applyTheme(u: PresenceUser, ev: Event): void {
