@@ -80,8 +80,10 @@ async def play_sound(
 
     from ..services import ai_badges, badges
 
-    await badges.on_play(session, user)
-    await badges.on_sound_played_for_owner(session, sound.uploaded_by_user_id, user.id)
+    await badges.on_play(session, user, sound, play)
+    await badges.on_sound_played_for_owner(
+        session, sound.id, sound.uploaded_by_user_id, user.id
+    )
     await ai_badges.on_play(session, user, sound)
     return out
 

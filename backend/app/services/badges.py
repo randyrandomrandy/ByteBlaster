@@ -91,6 +91,23 @@ ONESHOT: tuple[BadgeSpec, ...] = (
               "secret", secret=True),
     BadgeSpec("tastemaker", "Tastemaker", "Have one sound played by 5+ different people.",
               "star", "secret", secret=True),
+    BadgeSpec("mutual_appreciation", "Mutual Appreciation Society",
+              "Favorite somebody's sound after they've favorited one of yours.",
+              "handshake", "secret", secret=True),
+    BadgeSpec("blink_and_miss_it", "Blink and You'll Miss It",
+              "Play a sound no longer than one second.", "timer-sand",
+              "secret", secret=True),
+    BadgeSpec("resurrection", "Resurrection",
+              "Bring back a sound untouched for 30 days.", "restore",
+              "secret", secret=True),
+    BadgeSpec("copycat", "Copycat",
+              "Replay what somebody else just played.", "content-copy",
+              "secret", secret=True),
+    BadgeSpec("broken_record", "Broken Record",
+              "Play the same sound five times in a row.", "repeat",
+              "secret", secret=True),
+    BadgeSpec("hipster", "Hipster", "Play it before it was cool.",
+              "sunglasses", "secret", secret=True),
     BadgeSpec("loved_by_ai", "Loved by AI", "Win the exceptionally selective affection of AI.",
               "robot-love", "special"),
     BadgeSpec("emotional_rollercoaster", "Emotional Rollercoaster",
@@ -135,6 +152,12 @@ def catalog() -> list[BadgeSpec]:
 # active before the badge system existed. UserCounter-based badges (votes, tags,
 # edits) can't be retroactive — there's no historical event log for them.
 _ALL_TIME = datetime(1970, 1, 1, tzinfo=UTC)
+
+BLINK_MAX_DURATION_MS = 1_000
+BROKEN_RECORD_PLAYS = 5
+COPYCAT_WINDOW = timedelta(seconds=10)
+HIPSTER_LISTENERS = 5
+RESURRECTION_IDLE = timedelta(days=30)
 
 
 async def _get_epoch(session: AsyncSession) -> datetime:
@@ -265,6 +288,62 @@ async def _has_tastemaker_sound(session: AsyncSession, owner_id: int, epoch: dat
     return row is not None
 
 
+async def _hipster_for_sound(
+    session: AsyncSession, sound_id: int, owner_id: int
+) -> User | None:
+    """Return the first non-owner listener once a sound has five listeners."""
+    listener_count = (await session.execute(
+        select(func.count(func.distinct(Play.played_by_user_id))).where(
+            Play.sound_id == sound_id
+        )
+    )).scalar_one()
+    if listener_count < HIPSTER_LISTENERS:
+        return None
+
+    first_listener_id = (await session.execute(
+        select(Play.played_by_user_id)
+        .where(
+            Play.sound_id == sound_id,
+            Play.played_by_user_id != owner_id,
+        )
+        .order_by(Play.played_at, Play.id)
+        .limit(1)
+    )).scalar_one_or_none()
+    if first_listener_id is None:
+        return None
+    return await session.get(User, first_listener_id)
+
+
+async def _has_mutual_appreciation(
+    session: AsyncSession, user_id: int, other_user_id: int, favorited_sound_id: int
+) -> bool:
+    """Whether the current favorite completed a mutual-appreciation pair."""
+    current_favorite = sound_favorites.alias("current_favorite")
+    current_favorite_at = (
+        select(current_favorite.c.created_at)
+        .where(
+            current_favorite.c.user_id == user_id,
+            current_favorite.c.sound_id == favorited_sound_id,
+        )
+        .scalar_subquery()
+    )
+    row = (await session.execute(
+        select(sound_favorites.c.sound_id)
+        .join(Sound, Sound.id == sound_favorites.c.sound_id)
+        .where(
+            sound_favorites.c.user_id == other_user_id,
+            Sound.uploaded_by_user_id == user_id,
+            sound_favorites.c.created_at <= current_favorite_at,
+        )
+        .limit(1)
+    )).first()
+    return row is not None
+
+
+def _aware(value: datetime) -> datetime:
+    return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
+
+
 def _veteran_days(user: User) -> int:
     created = user.created_at
     if created.tzinfo is None:
@@ -306,9 +385,39 @@ SKIN_BITS: dict[str, int] = {"default": 1, "cyber": 2, "pink": 4, "government": 
 SKINS_ALL = 0b11111
 
 
+def _qualifies_blink(duration_ms: int | None) -> bool:
+    return duration_ms is not None and duration_ms <= BLINK_MAX_DURATION_MS
+
+
+def _qualifies_copycat(current: Play, previous: Play | None) -> bool:
+    if previous is None:
+        return False
+    gap = _aware(current.played_at) - _aware(previous.played_at)
+    return (
+        previous.sound_id == current.sound_id
+        and previous.played_by_user_id != current.played_by_user_id
+        and timedelta(0) <= gap <= COPYCAT_WINDOW
+    )
+
+
+def _qualifies_broken_record(sound_ids: list[int], current_sound_id: int) -> bool:
+    return len(sound_ids) == BROKEN_RECORD_PLAYS and all(
+        sound_id == current_sound_id for sound_id in sound_ids
+    )
+
+
+def _qualifies_resurrection(
+    played_at: datetime, sound_created_at: datetime, previous_played_at: datetime | None
+) -> bool:
+    last_touch = previous_played_at or sound_created_at
+    return _aware(played_at) - _aware(last_touch) >= RESURRECTION_IDLE
+
+
 # --- Entry points (call after the caller's own commit) --------------------
 
-async def on_play(session: AsyncSession, user: User) -> None:
+async def on_play(
+    session: AsyncSession, user: User, sound: Sound, play: Play
+) -> None:
     epoch = await _get_epoch(session)
     events: list[WsBadgeEarnedEvent | None] = []
 
@@ -329,25 +438,63 @@ async def on_play(session: AsyncSession, user: User) -> None:
     if recent >= 10:
         events.append(await _award(session, user, BY_KEY["combo"], 0))
 
+    if _qualifies_blink(sound.duration_ms):
+        events.append(await _award(session, user, BY_KEY["blink_and_miss_it"], 0))
+
+    previous = (await session.execute(
+        select(Play)
+        .where(Play.id < play.id)
+        .order_by(Play.id.desc())
+        .limit(1)
+    )).scalar_one_or_none()
+    if _qualifies_copycat(play, previous):
+        events.append(await _award(session, user, BY_KEY["copycat"], 0))
+
+    own_recent_sound_ids = (await session.execute(
+        select(Play.sound_id)
+        .where(
+            Play.played_by_user_id == user.id,
+            Play.id <= play.id,
+        )
+        .order_by(Play.id.desc())
+        .limit(BROKEN_RECORD_PLAYS)
+    )).scalars().all()
+    if _qualifies_broken_record(own_recent_sound_ids, sound.id):
+        events.append(await _award(session, user, BY_KEY["broken_record"], 0))
+
+    previous_sound_play_at = (await session.execute(
+        select(Play.played_at)
+        .where(
+            Play.sound_id == sound.id,
+            Play.id < play.id,
+        )
+        .order_by(Play.id.desc())
+        .limit(1)
+    )).scalar_one_or_none()
+    if _qualifies_resurrection(play.played_at, sound.created_at, previous_sound_play_at):
+        events.append(await _award(session, user, BY_KEY["resurrection"], 0))
+
     await _commit_and_broadcast(session, events)
 
 
 async def on_sound_played_for_owner(
-    session: AsyncSession, owner_id: int, player_id: int
+    session: AsyncSession, sound_id: int, owner_id: int, player_id: int
 ) -> None:
-    if owner_id == player_id:
-        return
-    owner = await session.get(User, owner_id)
-    if owner is None:
-        return
-    epoch = await _get_epoch(session)
     events: list[WsBadgeEarnedEvent | None] = []
 
-    plays = await _count_plays_of_others(session, owner_id, epoch)
-    events += await _award_tiers(session, owner, BY_KEY["crowd_pleaser"], plays)
+    if owner_id != player_id:
+        owner = await session.get(User, owner_id)
+        if owner is not None:
+            epoch = await _get_epoch(session)
+            plays = await _count_plays_of_others(session, owner_id, epoch)
+            events += await _award_tiers(session, owner, BY_KEY["crowd_pleaser"], plays)
 
-    if await _has_tastemaker_sound(session, owner_id, epoch):
-        events.append(await _award(session, owner, BY_KEY["tastemaker"], 0))
+            if await _has_tastemaker_sound(session, owner_id, epoch):
+                events.append(await _award(session, owner, BY_KEY["tastemaker"], 0))
+
+    hipster = await _hipster_for_sound(session, sound_id, owner_id)
+    if hipster is not None:
+        events.append(await _award(session, hipster, BY_KEY["hipster"], 0))
 
     await _commit_and_broadcast(session, events)
 
@@ -369,6 +516,10 @@ async def on_favorite(session: AsyncSession, user: User, sound: Sound) -> None:
     if sound.uploaded_by_user_id == user.id:
         events.append(await _award(session, user, BY_KEY["narcissist"], 0))
     else:
+        if await _has_mutual_appreciation(
+            session, user.id, sound.uploaded_by_user_id, sound.id
+        ):
+            events.append(await _award(session, user, BY_KEY["mutual_appreciation"], 0))
         owner = await session.get(User, sound.uploaded_by_user_id)
         if owner is not None:
             received = await _count_favorites_received(session, owner.id, epoch)
@@ -473,6 +624,17 @@ async def backfill_all(session: AsyncSession) -> None:
         await _award_tiers(session, u, BY_KEY["veteran"], _veteran_days(u))
         if await _has_tastemaker_sound(session, u.id, epoch):
             await _award(session, u, BY_KEY["tastemaker"], 0)
+
+    qualifying_sounds = (await session.execute(
+        select(Sound.id, Sound.uploaded_by_user_id)
+        .join(Play, Play.sound_id == Sound.id)
+        .group_by(Sound.id)
+        .having(func.count(func.distinct(Play.played_by_user_id)) >= HIPSTER_LISTENERS)
+    )).all()
+    for sound_id, owner_id in qualifying_sounds:
+        hipster = await _hipster_for_sound(session, sound_id, owner_id)
+        if hipster is not None:
+            await _award(session, hipster, BY_KEY["hipster"], 0)
     await session.commit()
 
 
