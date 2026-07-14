@@ -139,6 +139,12 @@ ONESHOT: tuple[BadgeSpec, ...] = (
 
 REGISTRY: tuple[BadgeSpec, ...] = TIERED + ONESHOT
 BY_KEY: dict[str, BadgeSpec] = {b.key: b for b in REGISTRY}
+AI_BADGE_KEYS = frozenset({
+    "loved_by_ai",
+    "emotional_rollercoaster",
+    "genre_bender",
+    "comedy_algorithm_approved",
+})
 
 
 def catalog() -> list[BadgeSpec]:

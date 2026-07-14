@@ -42,6 +42,11 @@ class Settings(BaseSettings):
     ai_endpoint: HttpUrl | None = None
     ai_access_token: SecretStr | None = None
 
+    @property
+    def ai_badges_enabled(self) -> bool:
+        token = self.ai_access_token.get_secret_value() if self.ai_access_token else ""
+        return bool(self.ai_model and self.ai_endpoint and token)
+
 
 @lru_cache
 def get_settings() -> Settings:

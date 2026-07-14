@@ -41,11 +41,25 @@ def _badge_out(b: UserBadge, firsts: dict[tuple[str, int], int]) -> UserBadgeOut
     )
 
 
+def _visible_specs(settings: SettingsDep):
+    specs = badges_service.catalog()
+    if settings.ai_badges_enabled:
+        return specs
+    return [spec for spec in specs if spec.key not in badges_service.AI_BADGE_KEYS]
+
+
+def _visible_earned(earned: list[UserBadge], settings: SettingsDep) -> list[UserBadge]:
+    if settings.ai_badges_enabled:
+        return earned
+    return [badge for badge in earned if badge.badge_key not in badges_service.AI_BADGE_KEYS]
+
+
 @router.get("/badges", response_model=list[BadgeDefOut])
-async def list_badges(_: CurrentUser, session: DbSession) -> list[BadgeDefOut]:
-    # Full catalog incl. secret defs; the frontend masks secret+unearned as "???".
+async def list_badges(
+    _: CurrentUser, session: DbSession, settings: SettingsDep
+) -> list[BadgeDefOut]:
     first_names = await badges_service.first_earner_names(session)
-    return [_def_out(b, first_names) for b in badges_service.catalog()]
+    return [_def_out(b, first_names) for b in _visible_specs(settings)]
 
 
 @router.post("/badges/action", status_code=status.HTTP_204_NO_CONTENT)
@@ -85,7 +99,9 @@ async def report_action(
 
 
 @router.get("/members", response_model=list[MemberOut])
-async def list_members(_: CurrentUser, session: DbSession) -> list[MemberOut]:
+async def list_members(
+    _: CurrentUser, session: DbSession, settings: SettingsDep
+) -> list[MemberOut]:
     users = (await session.execute(select(User).order_by(User.created_at))).scalars().all()
     earned = await badges_service.earned_for_users(session, [u.id for u in users])
     firsts = await badges_service.first_earners(session)
@@ -98,15 +114,23 @@ async def list_members(_: CurrentUser, session: DbSession) -> list[MemberOut]:
             is_mutemaster=u.is_mutemaster,
             is_banmaster=u.is_banmaster,
             created_at=u.created_at,
-            badges=[_badge_out(b, firsts) for b in earned.get(u.id, [])],
+            badges=[
+                _badge_out(b, firsts)
+                for b in _visible_earned(earned.get(u.id, []), settings)
+            ],
         )
         for u in users
     ]
 
 
 @router.get("/me/badges", response_model=MeBadgesOut)
-async def my_badges(user: CurrentUser, session: DbSession) -> MeBadgesOut:
-    earned = (await badges_service.earned_for_users(session, [user.id])).get(user.id, [])
+async def my_badges(
+    user: CurrentUser, session: DbSession, settings: SettingsDep
+) -> MeBadgesOut:
+    earned = _visible_earned(
+        (await badges_service.earned_for_users(session, [user.id])).get(user.id, []),
+        settings,
+    )
     counts = await badges_service.counts_for_user(session, user)
     firsts = await badges_service.first_earners(session)
 
@@ -120,7 +144,7 @@ async def my_badges(user: CurrentUser, session: DbSession) -> MeBadgesOut:
             tiers_earned=sorted(tiers_by_key.get(spec.key, [])),
             count=counts.get(spec.key),
         )
-        for spec in badges_service.catalog()
+        for spec in _visible_specs(settings)
     ]
     return MeBadgesOut(
         earned=[_badge_out(b, firsts) for b in earned],
