@@ -63,7 +63,9 @@ async def play_sound(
     await session.commit()
     await session.refresh(play, attribute_names=["sound", "user"])
     play_count = (
-        await session.execute(select(func.count(Play.id)).where(Play.sound_id == sound_id))
+        await session.execute(
+            select(func.count()).select_from(Play).where(Play.sound_id == sound_id)
+        )
     ).scalar_one()
 
     out = _to_out(play)
