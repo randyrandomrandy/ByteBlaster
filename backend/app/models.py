@@ -148,7 +148,10 @@ class Play(Base):
     sound: Mapped[Sound] = relationship(back_populates="plays")
     user: Mapped[User] = relationship(back_populates="plays")
 
-    __table_args__ = (Index("ix_plays_played_at_desc", played_at.desc()),)
+    __table_args__ = (
+        Index("ix_plays_played_at_desc", played_at.desc()),
+        Index("ix_plays_sound_id", sound_id),
+    )
 
 
 class UserBadge(Base):

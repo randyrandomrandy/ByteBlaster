@@ -94,7 +94,7 @@ to turn the AI badges off without removing the model configuration.
 No subprotocol; no client messages expected. The server emits JSON events:
 
 ```json
-{ "type": "play", "sound_id": 42, "sound_url": "/api/sounds/42/file",
+{ "type": "play", "sound_id": 42, "play_count": 7, "sound_url": "/api/sounds/42/file",
   "display_name": "Airhorn", "by": "Alice", "at": "2026-05-15T10:11:12Z" }
 
 { "type": "sound_added",   "sound": { /* SoundOut */ } }
