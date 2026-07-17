@@ -330,6 +330,7 @@ class WsPlayEvent(BaseModel):
     type: Literal["play"] = "play"
     play_id: int
     sound_id: int
+    play_count: int
     sound_url: str
     display_name: str
     by: str

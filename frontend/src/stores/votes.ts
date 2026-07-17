@@ -35,6 +35,7 @@ interface Popup {
   playId: number;
   name: string;
   playedBy: string;
+  playCount: number;
   expiresAt: number;
   myVote: VoteDirection | null;
 }
@@ -59,9 +60,9 @@ export const useVotesStore = defineStore("votes", () => {
     }
   }
 
-  function openPopup(playId: number, name: string, playedBy: string): void {
+  function openPopup(playId: number, name: string, playedBy: string, playCount: number): void {
     if (timer !== null) window.clearTimeout(timer);
-    popup.value = { playId, name, playedBy, expiresAt: Date.now() + POPUP_MS, myVote: null };
+    popup.value = { playId, name, playedBy, playCount, expiresAt: Date.now() + POPUP_MS, myVote: null };
     timer = window.setTimeout(close, POPUP_MS);
   }
 

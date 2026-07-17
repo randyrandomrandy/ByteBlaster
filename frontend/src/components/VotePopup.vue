@@ -12,6 +12,10 @@
       <div class="vote-popup__by" :title="votes.popup.playedBy">
         <i class="fas fa-user fa-fw mr-1" aria-hidden="true" />{{ votes.popup.playedBy }}
       </div>
+      <div class="vote-popup__plays">
+        <span>Total plays</span>
+        <strong>{{ votes.popup.playCount.toLocaleString() }}</strong>
+      </div>
       <div class="vote-popup__actions">
         <span class="vote-popup__label">rate it?</span>
         <button
@@ -98,11 +102,27 @@ onBeforeUnmount(() => {
   margin-bottom: 0.4rem;
 }
 .vote-popup__name {
+  flex: 1;
+  min-width: 0;
   font-size: 0.85rem;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.vote-popup__plays {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.4rem;
+  padding: 0.25rem 0.45rem;
+  border-radius: 6px;
+  background: var(--bulma-scheme-main-ter, #f1f1f3);
+  color: var(--bulma-text-weak, #777);
+  font-size: 0.72rem;
+}
+.vote-popup__plays strong {
+  color: var(--bulma-text, inherit);
 }
 .vote-popup__by {
   font-size: 0.72rem;

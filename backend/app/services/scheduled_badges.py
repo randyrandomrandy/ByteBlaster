@@ -26,7 +26,8 @@ async def _daily_loop() -> None:
 
 def start() -> None:
     global _task
-    if get_settings().ai_model and (_task is None or _task.done()):
+    settings = get_settings()
+    if settings.ai_enabled and settings.ai_model and (_task is None or _task.done()):
         _task = asyncio.create_task(_daily_loop())
 
 
