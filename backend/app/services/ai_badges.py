@@ -80,7 +80,7 @@ DAILY_SIGNATURES: dict[str, type[dspy.Signature]] = {
 
 def _lm() -> dspy.LM | None:
     settings = get_settings()
-    if not settings.ai_model:
+    if not settings.ai_enabled or not settings.ai_model:
         return None
     if settings.ai_endpoint is None or settings.ai_endpoint.scheme != "https":
         raise ValueError("BYTEBLASTER_AI_ENDPOINT must be an HTTPS URL")
@@ -105,7 +105,10 @@ async def evaluate_day(start: datetime, end: datetime) -> dict[str, int]:
     lm = _lm()
     if lm is None:
         summary["disabled"] = 1
-        logger.warning("AI badge evaluation skipped: BYTEBLASTER_AI_MODEL is not configured")
+        logger.warning(
+            "AI badge evaluation skipped: disabled via BYTEBLASTER_AI_ENABLED or "
+            "BYTEBLASTER_AI_MODEL is not configured"
+        )
         return summary
 
     async with SessionLocal() as session:

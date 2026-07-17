@@ -38,6 +38,9 @@ class Settings(BaseSettings):
 
     # Optional OpenAI-compatible DSPy model used by AI-evaluated badges.
     # Leave the model unset to disable AI badge evaluation.
+    # Master kill-switch: set to false to disable AI badges even when a model
+    # is configured. When true, AI badges still require ai_model to be set.
+    ai_enabled: bool = True
     ai_model: str | None = None
     ai_endpoint: HttpUrl | None = None
     ai_access_token: SecretStr | None = None
